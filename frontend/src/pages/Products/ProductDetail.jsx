@@ -1,3 +1,4 @@
+import { historyFor } from "./shopping";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -171,6 +172,9 @@ function ProductPage({ id }) {
   const wishlist = useWishlist();
   const [product, setProduct] = useState(null);
   const [similar, setSimilar] = useState([]);
+  useEffect(() => {
+    if (product?._id) historyFor(wishlist.user, product._id);
+  }, [product?._id, wishlist.user]);
   const [error, setError] = useState("");
 
   useEffect(() => {
