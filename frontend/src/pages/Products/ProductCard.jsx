@@ -38,12 +38,12 @@ export default function ProductCard({ product, liked, busy, toggle, addToCart, l
           <span className="capitalize">{category?.replaceAll("-", " ")}</span>
           {reviewCount > 0 && <span className="flex items-center gap-1"><Star size={14} className="text-amber-500 fill-current" />{rating.toFixed(1)} ({reviewCount})</span>}
         </div>
-        <h2 className="font-bold text-base sm:text-lg xl:text-xl leading-tight tracking-tight mt-1 mb-3">
+        <h2 className="font-semibold text-sm sm:text-base leading-tight tracking-tight mt-1 mb-3">
           <Link to={url} className="hover:text-indigo-600 line-clamp-2">{title}</Link>
         </h2>
         {list && <p className="hidden sm:line-clamp-2 text-sm text-gray-600 mb-4">{product.description}</p>}
         <div className="flex flex-wrap items-center gap-2 justify-between mt-auto">
-          <strong className="text-lg sm:text-[22px] xl:text-2xl tracking-tight">₹{currency.format(price)}</strong>
+          <strong className="text-base sm:text-lg xl:text-xl tracking-tight">₹{currency.format(price)}</strong>
           <button onClick={add} disabled={!stock || pending}
             className="flex items-center justify-center gap-1 w-full sm:w-auto sm:min-w-20 min-h-9 px-3 text-sm font-semibold text-indigo-600 border border-indigo-600 rounded-lg hover:bg-indigo-600 hover:text-white disabled:opacity-50">
             {!stock ? "Out of stock" : pending ? "Adding…" : options ? "Options" : <><Plus size={16} /> Add</>}

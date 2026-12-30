@@ -7,13 +7,13 @@ export default function ProductFilter({ params, change, reset, categories, ceili
   const percent = value => (100 * value / (ceiling || 1)) + "%";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-sm">
       <div className="flex items-center justify-between">
-        <h2 className="flex gap-3 items-center font-bold text-xl"><SlidersHorizontal className="text-indigo-600" />Filters</h2>
+        <h2 className="flex gap-3 items-center font-bold text-lg"><SlidersHorizontal className="text-indigo-600" />Filters</h2>
         <button className="font-semibold text-indigo-600 hover:underline" onClick={reset}>Reset</button>
       </div>
       <details open className="group border-t border-gray-200 pt-5">
-        <summary className="flex items-center justify-between cursor-pointer font-bold text-lg">
+        <summary className="flex items-center justify-between cursor-pointer font-semibold text-base">
           Categories <ChevronDown size={18} className="group-open:rotate-180" />
         </summary>
         {categories.map(name => (
@@ -25,7 +25,7 @@ export default function ProductFilter({ params, change, reset, categories, ceili
         ))}
       </details>
       <section className="border-t border-gray-200 pt-5">
-        <h3 className="font-bold text-lg">Price range</h3>
+        <h3 className="font-semibold text-base">Price range</h3>
         <div className="relative h-6 my-5">
           <div className="absolute inset-x-2 top-2.5 h-1 bg-gray-200 rounded">
             <div className="absolute h-full bg-indigo-600" style={{ left: percent(low), right: percent(ceiling - high) }} />
@@ -48,7 +48,7 @@ export default function ProductFilter({ params, change, reset, categories, ceili
         {low > high && <p className="text-sm text-red-700 mt-2">Minimum exceeds maximum.</p>}
       </section>
       <section className="border-t border-gray-200 pt-5">
-        <h3 className="font-bold text-lg mb-3">Availability</h3>
+        <h3 className="font-semibold text-base mb-3">Availability</h3>
         <label className="flex gap-3 items-center cursor-pointer">
           <input type="checkbox" checked={params.get("stock") === "1"} onChange={e => change({ stock: e.target.checked ? "1" : "" })} />
           In stock

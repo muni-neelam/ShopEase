@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronRight, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, LayoutGrid, List, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 import { CartContext } from "../../context/CartContext";
@@ -85,17 +85,26 @@ export default function Products({ wishlist = false }) {
 
   return (
     <main className="catalog max-w-[1600px] mx-auto px-4 sm:px-7 xl:px-10 text-gray-950 min-h-screen pb-14">
-      <header className="pt-5 sm:pt-7 pb-5 sm:pb-7 mb-6 sm:mb-8 border-b border-gray-200">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-          <Link to="/" className="hover:underline">Home</Link><ChevronRight size={15} />
-          {wishlist ? <><Link to="/products">Products</Link><ChevronRight size={15} />Wishlist</> : "Products"}
-        </nav>
-        <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
-          <div className="flex items-baseline gap-3 sm:gap-5">
-            <h1 className="font-bold tracking-tight text-3xl xl:text-[42px] leading-tight">{heading}</h1>
-            <span aria-live="polite" className="text-sm sm:text-base text-gray-600">{loading ? "Searching…" : count}</span>
+      <header className="py-5 mb-6 border-b border-gray-200">
+        {wishlist && (
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+            <Link to="/" className="hover:underline">Home</Link><ChevronRight size={15} />
+            <Link to="/products">Products</Link><ChevronRight size={15} />Wishlist
+          </nav>
+        )}
+        <div className="flex flex-col lg:flex-row gap-3 lg:gap-6 lg:items-center justify-between">
+          <div className="flex items-baseline gap-3">
+            <h1 className="font-bold tracking-tight text-2xl xl:text-[28px] leading-tight">{heading}</h1>
+            <span aria-live="polite" className="text-sm text-gray-600">{loading ? "Searching…" : count}</span>
           </div>
-          <div className="flex gap-2 sm:gap-4 items-center text-sm sm:text-base">
+          <label className="flex items-center gap-3 lg:flex-1 lg:max-w-xl min-w-0 rounded-xl bg-gray-50 border border-gray-200 px-3 h-11 focus-within:ring-2 focus-within:ring-indigo-500">
+            <Search size={18} className="text-gray-600" />
+            <input type="search" aria-label="Smart search" maxLength={160} placeholder="Try ‘perfume under ₹150’"
+              value={params.get("q") || ""} onChange={e => change({ q: e.target.value })}
+              className="min-w-0 flex-1 sm:text-sm outline-none placeholder:text-gray-500" />
+            <Sparkles size={17} className="text-indigo-600" />
+          </label>
+          <div className="flex gap-2 sm:gap-3 items-center text-sm sm:self-end lg:self-auto">
             <button onClick={() => drawer.current.showModal()} className="lg:hidden flex items-center gap-1 h-10 px-2 border border-gray-300 rounded-lg">
               <SlidersHorizontal size={16} />Filters
             </button>
@@ -122,7 +131,7 @@ export default function Products({ wishlist = false }) {
         </div>
       </header>
       <div className="flex gap-6">
-        <aside className="hidden lg:block w-56 xl:w-[19%] shrink-0 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto self-start border-r border-gray-200 pr-6">
+        <aside className="hidden lg:block w-56 xl:w-[19%] shrink-0 sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto self-start border-r border-gray-200 pr-6">
           {filters}
         </aside>
         <dialog ref={drawer} aria-label="Product filters" className="w-80 p-5 backdrop:bg-black/40"
