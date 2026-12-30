@@ -17,12 +17,14 @@ exports.getCart = async (req, res) => {
 exports.addToCart = async (req, res) => {
   const userId = req.user.id;
   const { productId, qty = 1 } = req.body;
+  if (!Number.isSafeInteger(qty) || qty < 1) return res.status(400).json({ message: 'Invalid quantity' });
 
   try {
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
     let cart = await Cart.findOne({ user: userId });
+    if (!(product.stock >= qty)) return res.status(409).json({ message: 'Insufficient stock' });
     if (!cart) cart = new Cart({ user: userId, items: [] });
 
     const index = cart.items.findIndex(i => i.product.toString() === productId);
@@ -33,6 +35,8 @@ exports.addToCart = async (req, res) => {
       cart.items.push({ product: productId, qty });
     }
 
+    if (cart.pendingOrder) return res.status(409).json({ message: 'Payment in progress' });
+    cart.coupon = undefined;
     await cart.save();
     await cart.populate('items.product');
 
@@ -54,6 +58,8 @@ exports.removeFromCart = async (req, res) => {
 
     cart.items = cart.items.filter(i => i.product.toString() !== productId);
 
+    if (cart.pendingOrder) return res.status(409).json({ message: 'Payment in progress' });
+    cart.coupon = undefined;
     await cart.save();
     await cart.populate('items.product');
 

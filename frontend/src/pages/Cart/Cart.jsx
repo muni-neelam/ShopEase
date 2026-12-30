@@ -17,68 +17,43 @@ const Cart = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchCart();
-  }, []);
-
-  // Fetch Cart
-  const fetchCart = async () => {
-    try {
-      const res = await api.get(apiUrl.GetCart);
-      setItems(res.data.items);
-      setLoading(false);
-    } catch (err) {
-      console.error(err);
-      setLoading(false);
-    }
-  };
-
-  // Remove Item
-  const removeItem = async (productId) => {
-    try {
-      await api.post(apiUrl.RemoveFromCart, { productId });
-      setItems((prev) => prev.filter((item) => item.product._id !== productId));
-      fetchCartCount();
-      showSuccessToast("Item removed");
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // Increase quantity
-  const increaseQty = async (productId, currentQty) => {
-    try {
-      await api.post(apiUrl.AddToCart, { productId, qty: currentQty + 1 });
-      setItems((prev) =>
-        prev.map((item) =>
-          item.product._id === productId
-            ? { ...item, qty: item.qty + 1 }
-            : item,
-        ),
-      );
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // Decrease quantity
-  const decreaseQty = async (productId, currentQty) => {
-    try {
-      if (currentQty <= 1) {
-        await removeItem(productId);
-        return;
+    async function fetchCart() {
+      try {
+        const res = await api.get(apiUrl.GetCart);
+        if (res.data.pendingOrder) {
+          navigate("/cart/review?order=" + res.data.pendingOrder, { replace: true });
+          return;
+        }
+        setItems(res.data.items);
+        if (res.data.coupon) {
+          const review = await api.get(apiUrl.ReviewOrder);
+          setDiscount(review.data.discount);
+          setAppliedCoupon(true);
+          setCouponCode(res.data.coupon);
+        }
+        setLoading(false);
+      } catch (err) {
+        showErrorToast(err.response?.data?.message || "Unable to load cart");
+        setLoading(false);
       }
-      await api.post(apiUrl.RemoveFromCart, { productId });
-      setItems((prev) =>
-        prev.map((item) =>
-          item.product._id === productId
-            ? { ...item, qty: item.qty - 1 }
-            : item,
-        ),
-      );
-    } catch (err) {
-      console.error(err);
     }
-  };
+    fetchCart();
+  }, [navigate]);
+
+  async function changeItem(productId, qty) {
+    try {
+      const response = qty > 0
+        ? await api.post(apiUrl.AddToCart, { productId, qty })
+        : await api.post(apiUrl.RemoveFromCart, { productId });
+      setItems(response.data.items);
+      setDiscount(0);
+      setCouponCode("");
+      setAppliedCoupon(false);
+      fetchCartCount();
+    } catch (err) {
+      showErrorToast(err.response?.data?.message || "Unable to update cart");
+    }
+  }
 
   // function to apply coupon
   const applyCoupon = async () => {
@@ -90,12 +65,10 @@ const Cart = () => {
     try {
       const res = await api.post(apiUrl.ApplyCoupon, {
         coupon: couponCode,
-        subtotal: subtotal,
       });
       setDiscount(res.data.discount);
       setAppliedCoupon(true);
       showSuccessToast(res.data.message);
-      setCouponCode("");
     } catch (err) {
       showErrorToast(err.response?.data?.message || "Failed to apply coupon");
       setCouponCode("");
@@ -121,7 +94,7 @@ const Cart = () => {
     (sum, item) => sum + item.product?.price * item.qty,
     0,
   );
-  const total = subtotal - discount;
+  const total = (subtotal - discount).toFixed(2);
 
   return (
     <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-10">
@@ -160,7 +133,7 @@ const Cart = () => {
                     {/* Qty Stepper */}
                     <div className="flex items-center gap-3 mt-3">
                       <button
-                        onClick={() => decreaseQty(item.product._id, item.qty)}
+                        onClick={() => changeItem(item.product._id, item.qty - 1)}
                         className="px-3 py-1 rounded border hover:bg-gray-200"
                       >
                         –
@@ -169,7 +142,7 @@ const Cart = () => {
                       <span className="text-lg font-semibold">{item.qty}</span>
 
                       <button
-                        onClick={() => increaseQty(item.product._id, item.qty)}
+                        onClick={() => changeItem(item.product._id, item.qty + 1)}
                         className="px-3 py-1 rounded border hover:bg-gray-200"
                       >
                         +
@@ -177,7 +150,7 @@ const Cart = () => {
                     </div>
 
                     <button
-                      onClick={() => removeItem(item.product._id)}
+                      onClick={() => changeItem(item.product._id, 0)}
                       className="text-red-500 text-sm mt-2 hover:underline"
                     >
                       Remove
@@ -187,7 +160,7 @@ const Cart = () => {
 
                 {/* Price * qty */}
                 <p className="text-lg font-semibold">
-                  ₹{item.product.price * item.qty}
+                  ₹{(item.product.price * item.qty).toFixed(2)}
                 </p>
               </div>
             ))}
@@ -202,7 +175,7 @@ const Cart = () => {
             <div className="space-y-3 text-gray-700">
               <div className="flex justify-between text-sm">
                 <span>Subtotal</span>
-                <span>₹{subtotal}</span>
+                <span>₹{subtotal.toFixed(2)}</span>
               </div>
 
               <div className="flex justify-between text-sm">

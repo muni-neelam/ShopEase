@@ -2,54 +2,85 @@ import React, { useEffect, useState } from "react";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 import CartStepper from "../../components/CartStepper";
-import { showSuccessToast } from "../../components/Toaster";
+import { showSuccessToast, showErrorToast } from "../../components/Toaster";
 import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { CartContext } from "../../context/CartContext";
 
 const CartReview = () => {
   const navigate = useNavigate();
-  const [cart, setCart] = useState([]);
-  const [address, setAddress] = useState([]);
-  const [payment, setPayment] = useState("");
+  const [review, setReview] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(null);
   const { fetchCartCount } = useContext(CartContext);
-
-  const fetchAll = async () => {
-    const cartRes = await api.get(apiUrl.GetCart);
-    const userRes = await api.get(apiUrl.GetUserAddress);
-    const payRes = await api.get(apiUrl.GetPaymentMethod);
-
-    console.log("Fetched review data...", userRes);
-
-    setCart(cartRes.data.items);
-    setAddress(userRes.data);
-    setPayment(payRes.data.method);
-  };
+  const orderId = new URLSearchParams(window.location.search).get("order");
 
   useEffect(() => {
-    fetchAll();
-  }, []);
+    let active = true;
+    let timer;
+    async function load() {
+      try {
+        if (orderId) {
+          const { data } = await api.get(apiUrl.PaymentStatus + encodeURIComponent(orderId));
+          if (!active) return;
+          setPending(data);
+          if (data.paymentStatus === "Awaiting") timer = setTimeout(load, 10000);
+          return;
+        }
+        const [summary, delivery, preference] = await Promise.all([
+          api.get(apiUrl.ReviewOrder), api.get(apiUrl.GetUserAddress), api.get(apiUrl.GetPaymentMethod),
+        ]);
+        if (!delivery.data) throw new Error("Delivery address required");
+        if (active) setReview({ ...summary.data, address: delivery.data, payment: preference.data.method });
+      } catch (err) {
+        if (active) setError(err.response?.data?.message || "Could not load checkout. Please try again.");
+      }
+    }
+    load();
+    return () => { active = false; clearTimeout(timer); };
+  }, [orderId]);
 
-  const subtotal = cart.reduce(
-    (sum, item) => sum + item.product.price * item.qty,
-    0
+  const paid = pending?.paymentStatus === "Paid";
+  useEffect(() => {
+    if (paid) fetchCartCount();
+  }, [paid, fetchCartCount]);
+
+  if (error) return <div className="p-10 text-center">{error} <a href="/cart" className="underline">Return to cart</a></div>;
+  if (pending) return (
+    <div className="max-w-lg mx-auto my-16 p-6 rounded-xl shadow space-y-4" aria-live="polite">
+      <h2 className="font-semibold text-xl">
+        {paid ? "Payment received. Order confirmed." : pending.paymentStatus === "Cancelled"
+          ? "Payment expired or cancelled. Your cart is available again." : "Waiting for payment confirmation"}
+      </h2>
+      <p>Order total ₹{pending.total.toFixed(2)}</p>
+      {pending.checkoutUrl && <a href={pending.checkoutUrl} className="block text-indigo-700 underline">Resume Razorpay checkout</a>}
+      {pending.paymentStatus === "Cancelled"
+        ? <a className="block underline" href="/cart">Return to cart</a>
+        : <a className="block underline" href="/products">Continue shopping</a>}
+    </div>
   );
+  if (!review) return <p className="p-10 text-center">Loading checkout…</p>;
+  const { items: cart, payment, address, total, discount, revision } = review;
 
   const confirmOrder = async () => {
-  try {
-    const res = await api.post(apiUrl.PlaceOrder, {
-      paymentMethod: payment,
-      discount: 0
-    });
-    console.log("Order placed...", res.data);
-    fetchCartCount();
-    showSuccessToast("Order placed successfully");
-    navigate("/");
-  } catch (err) {
-    console.error("Order error:", err);
-  }
-};
-
+    setBusy(true);
+    try {
+      const { data } = await api.post(apiUrl.PlaceOrder, {
+        paymentMethod: payment, revision, expectedTotal: total,
+      });
+      if (data.checkoutUrl) {
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+      fetchCartCount();
+      showSuccessToast("Order placed successfully");
+      navigate("/");
+    } catch (err) {
+      showErrorToast(err.response?.data?.message || "Check your cart before retrying");
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-10">
@@ -63,14 +94,15 @@ const CartReview = () => {
 
           {cart.map((item) => (
             <div key={item.product._id} className="flex justify-between border-b py-3">
-              <p>{item.product.title}</p>
-              <span>₹{item.product.price * item.qty}</span>
+              <p>{item.product.title} × {item.qty}</p>
+              <span>₹{(item.product.price * item.qty).toFixed(2)}</span>
             </div>
           ))}
 
+          {discount > 0 && <p className="text-green-700 mt-3">{review.coupon} · −₹{discount}</p>}
           <div className="flex justify-between font-bold text-lg mt-3">
             <span>Total</span>
-            <span>₹{subtotal}</span>
+            <span>₹{total.toFixed(2)}</span>
           </div>
         </div>
 
@@ -89,10 +121,11 @@ const CartReview = () => {
           <p>{payment}</p>
 
           <button
+            disabled={busy}
             onClick={confirmOrder}
             className="w-full mt-8 bg-indigo-600 text-white py-3 rounded-md text-lg cursor-pointer"
           >
-            Place Order
+            {busy ? "Processing…" : payment === "ONLINE" ? "Continue to Razorpay" : "Place order"}
           </button>
         </div>
       </div>

@@ -29,10 +29,14 @@ const orderSchema = new mongoose.Schema({
 
   paymentMethod: {
     type: String,
-    enum: ["COD", "UPI", "CARD"],
+    enum: ["COD", "UPI", "CARD", "ONLINE"],
     default: "COD"
   },
 
+  coupon: String,
+  linkId: String,
+  checkoutUrl: { type: String, select: false },
+  paymentStatus: { type: String, enum: ["Due", "Awaiting", "Paid", "Cancelled"], index: true },
   subtotal: Number,
   discount: { type: Number, default: 0 },
   total: Number,
@@ -40,7 +44,7 @@ const orderSchema = new mongoose.Schema({
   status: {
     type: String,
     default: "Pending",
-    enum: ["Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"]
+    enum: ["Awaiting payment", "Pending", "Confirmed", "Shipped", "Delivered", "Cancelled"]
   }
 }, { timestamps: true });
 

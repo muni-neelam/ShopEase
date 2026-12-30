@@ -1,120 +1,47 @@
-import React, { useState } from "react";
-
-import { showErrorToast } from "../../components/Toaster";
-import CartStepper from "../../components/CartStepper";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import CartStepper from "../../components/CartStepper";
+import { showErrorToast } from "../../components/Toaster";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 
-const CartPayment = () => {
+export default function CartPayment() {
   const navigate = useNavigate();
   const [method, setMethod] = useState("COD");
-  const [upi, setUpi] = useState("");
-  const [card, setCard] = useState({ number: "", expiry: "", cvv: "" });
+  const [online, setOnline] = useState(false);
 
-   const handlePayment = async () => {
-    if (method === "UPI" && !upi) return showErrorToast("Enter UPI ID");
-    if (method === "CARD" && (!card.number || !card.expiry || !card.cvv))
-      return showErrorToast("Enter complete card details");
+  useEffect(() => {
+    api.get(apiUrl.GetPaymentMethod).then(({ data }) => setOnline(data.online))
+      .catch(() => showErrorToast("Unable to load online payment options"));
+  }, []);
 
+  async function review() {
     try {
-      const res = await api.post(apiUrl.SavePaymentMethod, {
-        method,
-        details: method === "UPI" ? { upi } : method === "CARD" ? card : {}
-      });
-      console.log("Payment response...", res);
+      await api.post(apiUrl.SavePaymentMethod, { method });
       navigate("/cart/review");
     } catch {
-      showErrorToast("Failed to save payment");
+      showErrorToast("Unable to save payment method");
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-10">
+    <div className="min-h-screen bg-gray-50 py-10 px-4">
       <CartStepper />
-
-      <div className="max-w-xl mx-auto bg-white shadow rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-6">Payment Method</h2>
-
-        <div className="space-y-3">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="radio"
-              name="payment"
-              checked={method === "COD"}
-              onChange={() => setMethod("COD")}
-            />
-            Cash on Delivery
-          </label>
-
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="radio"
-              name="payment"
-              checked={method === "UPI"}
-              onChange={() => setMethod("UPI")}
-            />
-            UPI
-          </label>
-
-          {method === "UPI" && (
-            <input
-              value={upi}
-              onChange={(e) => setUpi(e.target.value)}
-              className="border p-2 rounded mt-2 w-full"
-              placeholder="Enter UPI ID (e.g. name@upi)"
-            />
-          )}
-
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="radio"
-              name="payment"
-              checked={method === "CARD"}
-              onChange={() => setMethod("CARD")}
-            />
-            Debit / Credit Card
-          </label>
-
-          {method === "CARD" && (
-            <div className="grid grid-cols-1 gap-3 mt-2">
-              <input
-                className="border p-2 rounded"
-                placeholder="Card Number"
-                value={card.number}
-                onChange={(e) =>
-                  setCard({ ...card, number: e.target.value })
-                }
-              />
-              <input
-                className="border p-2 rounded"
-                placeholder="MM/YY"
-                value={card.expiry}
-                onChange={(e) =>
-                  setCard({ ...card, expiry: e.target.value })
-                }
-              />
-              <input
-                className="border p-2 rounded"
-                placeholder="CVV"
-                value={card.cvv}
-                onChange={(e) =>
-                  setCard({ ...card, cvv: e.target.value })
-                }
-              />
-            </div>
-          )}
-        </div>
-
-        <button
-          onClick={handlePayment}
-          className="w-full mt-6 bg-black text-white py-3 rounded-md text-lg cursor-pointer"
-        >
-          Continue
-        </button>
+      <div className="max-w-xl mx-auto bg-white shadow rounded-lg p-6 space-y-5">
+        <h2 className="text-xl font-semibold">Payment method</h2>
+        <label className="flex gap-3">
+          <input type="radio" name="method" checked={method === "COD"} onChange={() => setMethod("COD")} />
+          Cash on delivery
+        </label>
+        <label className="flex gap-3">
+          <input type="radio" name="method" disabled={!online} checked={method === "ONLINE"} onChange={() => setMethod("ONLINE")} />
+          Pay online with Razorpay
+        </label>
+        <p className="text-sm text-gray-600">
+          {online ? "After reviewing your order, enter payment details on Razorpay. Stock is reserved for 20 minutes." : "Online payments are currently unavailable."}
+        </p>
+        <button className="w-full bg-indigo-600 text-white py-3 rounded-lg" onClick={review}>Review order</button>
       </div>
     </div>
   );
-};
-
-export default CartPayment;
+}

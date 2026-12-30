@@ -14,6 +14,8 @@
   "GetUserAddress": "/address/get-address",
   "SavePaymentMethod": "/payment/save",
   "GetPaymentMethod": "/payment/get",
+  "ReviewOrder": "/order/review",
+  "PaymentStatus": "/order/payment/",
   "PlaceOrder": "/order/place-order",
   "GetOrders": "/order/my-orders"
 }
