@@ -1,0 +1,28 @@
+.admin { --side: 224px; --accent: #5533ec; }
+.admin button:enabled, .admin select { cursor:pointer; }
+.admin button:disabled {opacity:.55}
+.admin h2 {font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
+.ad-side {position:fixed;inset:0 auto 0 0;width:var(--side);background:white;border-right:1px solid #e0e4ef;display:flex;flex-direction:column;padding:22px 12px;overflow:auto;z-index:50}
+.ad-body {margin-left:var(--side)}
+.ad-nav {display:flex;align-items:center;gap:14px;width:100%;padding:13px;border-radius:10px;font-weight:500}
+.ad-nav:hover,.ad-pop>*:hover {background:#f5f4ff}
+.ad-nav[aria-current] {color:var(--accent);background:#efebff;font-weight:650}
+.ad-card,.ad-pop,.ad-btn {background:white;border:1px solid #e1e4ef;border-radius:16px;box-shadow:0 2px 5px #1e225106}
+.ad-pop {position:absolute;top:56px;padding:6px;box-shadow:0 10px 28px #1e225119;max-width:90vw}
+.ad-pop>* {display:flex;align-items:center;gap:10px;width:100%;padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.ad-btn {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border-radius:10px;font-size:13px;font-weight:600}
+.ad-btn:hover {border-color:var(--accent)}
+.ad-btn.primary {background:linear-gradient(110deg,#5430e6,#683df5);color:white;border-color:transparent}
+.ad-link {font-weight:600;color:var(--accent)}
+.ad-link:hover {text-decoration:underline}
+.ad-input {display:block;border:1px solid #cbd2e1;border-radius:9px;margin-top:5px;padding:10px 12px;width:100%;min-width:0}
+.admin dialog {max-height:90dvh}
+@media(min-width:1024px){
+  .admin.compact {--side:72px}
+  .admin.compact .ad-side span {display:none}
+}
+@media(max-width:1023px){
+  .ad-body {margin-left:0}
+  .admin:not(.drawer) .ad-side {display:none}
+  .ad-btn {padding:9px;font-size:12px}
+}

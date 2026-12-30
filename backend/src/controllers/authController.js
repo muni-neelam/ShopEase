@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 const multer = require("multer");
 const User = require("../models/userModel");
 const { createAccessToken, createRefreshToken } = require("../utils/token");
-const sendWelcomeEmail = require("../utils/sendMail");
+const links = require("./accountLinks");
 
 const upload = multer();
 
@@ -40,10 +40,11 @@ exports.applyCoupon = require("./orderController").applyCoupon;
 // Register
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, password } = req.body;
+    const email = links.normalize(req.body.email);
 
-    if (!email || !password || !name)
-      return res.status(400).json({ message: "Missing fields" });
+    if (!email || typeof name !== "string" || !name.trim() || !links.validPassword(password))
+      return res.status(400).json({ message: "Check your name, email and password (maximum 72 bytes)." });
 
     const existing = await User.findOne({ email });
     if (existing)
@@ -55,14 +56,12 @@ exports.register = async (req, res) => {
       name,
       email,
       password: hash,
+      emailVerified: false,
     });
 
     await user.save();
 
-    // Send welcome email (non-blocking)
-    sendWelcomeEmail(user.email, user.name).catch(err =>
-      console.error("Email failed:", err.message)
-    );
+    links.issue(email, "verify");
 
     res.status(201).json({
       message: "User registered successfully",
@@ -78,19 +77,18 @@ exports.register = async (req, res) => {
 // Login
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password)
+    const email = links.normalize(req.body.email);
+    const { password } = req.body;
+    if (!email || typeof password !== "string" || !password)
       return res.status(400).json({ message: "Email and Password required" });
-    else if(!email.includes('@'))
-      return res.status(400).json({ message: "Invalid email" });
-    else if(!email.includes('.'))
-      return res.status(400).json({ message: "Invalid email" });
 
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ message: "Email does not exist" });
+    if (!user) return res.status(400).json({ message: "Invalid credentials" });
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid password" });
+    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
+    if (user.emailVerified === false)
+      return res.status(403).json({ message: "Verify your email before signing in." });
 
     const accessToken = createAccessToken(user);
     const refreshToken = createRefreshToken(user);
@@ -100,7 +98,8 @@ exports.login = async (req, res) => {
     res.json({
       accessToken,
       refreshToken,
-      user: { id: user._id, name: user.name, email: user.email, image: user.image },
+      user: { id: user._id, name: user.name, email: user.email, image: user.image,
+        admin: user.role === "admin" && user.emailVerified === true, emailVerified: !!user.emailVerified },
       message: "Login successful",
     });
   } catch (err) {
@@ -117,7 +116,7 @@ exports.refresh = async (req, res) => {
 
     const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const user = await User.findById(payload.id);
-    if (!user || user.refreshToken !== refreshToken)
+    if (!user || user.refreshToken !== refreshToken || user.sessionVersion !== (payload.version ?? 0))
       return res.status(401).json({ message: "Invalid refresh token" });
 
     const newAccess = createAccessToken(user);
@@ -134,8 +133,7 @@ exports.refresh = async (req, res) => {
 // Logout
 exports.logout = async (req, res) => {
   try {
-    const { userId } = req.body;
-    await User.findByIdAndUpdate(userId, { $unset: { refreshToken: 1 } });
+    await User.findByIdAndUpdate(req.user.id, { $unset: { refreshToken: 1 } });
     res.json({ message: "Logged out" });
   } catch (err) {
     res.status(500).json({ message: "Server error" });

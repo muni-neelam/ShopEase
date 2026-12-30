@@ -3,6 +3,7 @@ import api from '../services/api';
 import apiUrl from '../../apiUrl.json';
 
 import { AuthContext } from './AuthContext';
+import { account } from '../pages/Products/shopping';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
@@ -28,6 +29,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     const u = JSON.parse(localStorage.getItem('user') || null);
     if (u) {
+      try { sessionStorage.removeItem("shopease.chat." + account(u)); } catch { /* Storage unavailable */ }
       await api.post(apiUrl.Logout, { userId: u.id }).catch(() => { });
     }
     localStorage.removeItem('accessToken');

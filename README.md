@@ -7,7 +7,9 @@ ShopEase is a MERN storefront for browsing products, saving favourites and placi
 ## What you can do
 
 - Search by product, category or budget. Try **shirts under ₹1,500**.
-- Compare products using customer ratings and recommendations based on catalog text.
+- Discover products with Ask ShopEase and personalized recommendations.
+- Verify new accounts and recover passwords with single-use email links.
+- Manage products, stock, customers and fulfillment from the [admin dashboard](backend/README.md#admin-dashboard). [Configure email](backend/README.md#email) before registration.
 - Save a wishlist, choose sizes and colours, and manage quantities in the cart.
 - Use Buy Now for a single product without replacing your regular cart.
 - Apply a coupon, review delivery and payment details, and place an order.
@@ -72,7 +74,7 @@ Wait for **MongoDB connected** and use the URL printed by Vite if it selects ano
 
 ### 5. Check the setup
 
-Open the catalog endpoint. Look for an `items` array and a `total` count. A count of zero means the database has no matching products. Open the storefront, create an account, sign in and add an in-stock item to the cart. Use a development database for checkout tests because placing an order changes inventory.
+Open the catalog endpoint. Look for an `items` array and a `total` count. A count of zero means the database has no matching products. Open the storefront, create an account, verify your email, sign in and add an in-stock item to the cart. Use a development database for checkout tests because placing an order changes inventory.
 
 ## Development checks
 
@@ -97,7 +99,10 @@ frontend/
 │   ├── components/          # Navbar, footer, banner and checkout stepper
 │   ├── context/             # Authentication and cart state
 │   ├── pages/
-│   │   ├── Auth/            # Sign-in and registration
+│   │   ├── Admin.jsx        # Admin navigation and reports
+│   │   ├── AdminRecords.jsx # Orders, inventory and customers
+│   │   ├── admin/           # Analytics, category and coupon tools, settings
+│   │   ├── Auth/            # Sign-in, registration, verification and recovery
 │   │   ├── Cart/            # Cart, address, payment and order review
 │   │   ├── Products/        # Catalog, wishlist, product details and reviews
 │   │   ├── About.jsx
@@ -133,12 +138,15 @@ backend/
 │   │   └── auth.js              # JWT authentication
 │   ├── models/                  # Mongoose schemas and models
 │   ├── routes/                  # Express API endpoints
-│   ├── utils/                   # Welcome email and token helpers
+│   ├── utils/                   # Account email and token helpers
+│   ├── setRole.js               # Assign or revoke verified admin access
 │   ├── gateway.js               # Razorpay payment links and verification
 │   ├── pricing.js               # Cart totals, variants and coupon rules
 │   ├── purgePaymentDetails.js   # Legacy payment data cleanup
 │   └── seed.js                  # Sample catalog replacement
 ├── test/
+│   ├── accounts.test.js         # Verification, recovery and administrator access
+│   ├── assistant.test.js        # Groq assistant
 │   ├── catalog.test.js          # Products, wishlist, reviews and Buy Now
 │   └── checkout.test.js         # Pricing, inventory and payment tests
 ├── package.json

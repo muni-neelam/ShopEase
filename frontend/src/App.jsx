@@ -1,11 +1,14 @@
 import "./index.css";
 import { AuthProvider } from "./context/AuthProvider";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useLocation, BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Signin from "./pages/Auth/Signin";
 import Signup from "./pages/Auth/Signup";
+import AccountLink from "./pages/Auth/AccountLink";
+import Admin from "./pages/Admin";
 import Products from "./pages/Products/Products";
 import Navbar from "./components/Navbar";
+import ShoppingAssistant from "./components/ShoppingAssistant";
 import ProtectedRoute from "./utils/ProtectedRoute";
 import Cart from "./pages/Cart/Cart";
 import Footer from "./components/Footer";
@@ -22,6 +25,11 @@ import CartPayment from "./pages/Cart/CartPayment";
 import CartReview from "./pages/Cart/CartReview";
 import { useEffect, useState } from "react";
 import Loader from "./components/Loader";
+
+function StoreOnly({children}) {
+  const {pathname} = useLocation();
+  return /^\/admin\/?$/i.test(pathname) ? null : children;
+}
 
 function App() {
   const [appLoading, setAppLoading] = useState(true);
@@ -51,13 +59,16 @@ function App() {
       <CartProvider>
         <BrowserRouter>
           <ScrollToTop />
-          <Navbar />
+          <StoreOnly><Navbar /></StoreOnly>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
             <Route path="/wishlist" element={<ProtectedRoute><Products key="wishlist" wishlist /></ProtectedRoute>} />
             <Route path="/signin" element={<Signin />} />
             <Route path="/signup" element={<Signup />} />
+            {["forgot-password","reset-password","verify-email","resend-verification"].map(path =>
+              <Route key={path} path={"/" + path} element={<AccountLink key={path}/>}/>)}
+            <Route path="/admin" element={<ProtectedRoute><Admin/></ProtectedRoute>} />
             <Route
               path="/products"
               element={
@@ -143,7 +154,8 @@ function App() {
               }
             />
           </Routes>
-          <Footer />
+          <StoreOnly><Footer /></StoreOnly>
+          <ShoppingAssistant />
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

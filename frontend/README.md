@@ -4,6 +4,12 @@ The storefront uses React 19, React Router, Tailwind CSS 4 and Axios. Vite runs 
 
 [Project setup](../README.md) · [Backend API](../backend/README.md)
 
+## AI shopping tools
+
+The floating **Ask ShopEase** button opens a shopping conversation on the storefront. The [Groq integration](../backend/README.md#optional-groq-shopping-assistant) runs on the server. Local search takes over if Groq is unavailable. The last six exchanges are stored per account in the current browser tab. Use Clear chat to remove them. Signed-in users can add simple products directly. Products with options open their detail page.
+
+The homepage shows collections when it has browsing, order or wishlist signals. Recent views are stored locally per account and can be cleared from the homepage. Frequently bought together requires the most recently viewed item and another item to appear together in qualifying orders from at least two different shoppers.
+
 ## Start the storefront
 
 Run these commands from `frontend/` with Node.js 22.12 or newer. Start the [API](../backend/README.md) separately.
@@ -33,6 +39,9 @@ Open the URL Vite prints, usually [localhost:5173](http://localhost:5173). Resta
 | `/product/:id` | Public | Image zoom, variants, quantity, ratings and similar products |
 | `/about`, `/contact` | Public | Store information and support form |
 | `/signin`, `/signup` | Public | Account access |
+| `/verify-email`, `/resend-verification` | Public | Confirm an email address or request another link |
+| `/forgot-password`, `/reset-password` | Public | Request a reset link and choose a new password |
+| `/admin` | Verified admin | Sales charts, CSV reports, inventory, customers, fulfillment, categories, coupons and Groq insights |
 | `/wishlist` | Signed in | Saved products, filters and removal with undo |
 | `/cart` | Signed in | Cart quantities, variants, coupon and order summary |
 | `/cart/address`, `/cart/payment`, `/cart/review` | Signed in | Delivery, payment selection, review and confirmation |

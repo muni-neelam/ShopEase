@@ -68,15 +68,16 @@ function Field({ name, label, placeholder, type = "text", autoComplete, value, o
 export default function AuthScreen({ signup = false }) {
   const { login, register } = useContext(AuthContext);
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const { state, search } = useLocation();
   const [form, setForm] = useState({ name: "", email: state?.email || "", password: "", confirmPassword: "" });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const guide = usePasswordStrength(form.password);
   const mismatch = form.confirmPassword && form.confirmPassword !== form.password;
-  const from = ["/wishlist", "/profile", "/cart", "/cart/address", "/cart/payment", "/cart/review"]
-    .includes(state?.from?.pathname) ? state.from : null;
+  const from = ["/admin", "/wishlist", "/profile", "/cart", "/cart/address", "/cart/payment", "/cart/review"]
+    .includes(state?.from?.pathname) || /^\/product\/[a-f0-9]{24}$/i.test(state?.from?.pathname)
+    ? state.from : null;
 
   function change(event) {
     const { name, value } = event.target;
@@ -127,8 +128,9 @@ export default function AuthScreen({ signup = false }) {
           <h1 className="font-bold text-2xl xl:text-[28px] tracking-tight">{signup ? "Create your account" : "Welcome back"}</h1>
           <p className="text-slate-600 mt-1 mb-4">{signup ? "Join ShopEase to save favourites and track orders." : "Sign in to pick up where you left off."}</p>
           {!signup && state?.registered && !message && <p role="status" className="flex items-center gap-2 text-emerald-800 bg-emerald-50 rounded-xl p-3 mb-3">
-            <Check size={18} />Account created. Sign in to continue.
+            <Check size={18} />Check your inbox and verify your email before signing in.
           </p>}
+          {!signup && search === "?reset=done" && <p role="status" className="text-emerald-800 mb-3">Password changed. Sign in with your new password.</p>}
           <form noValidate onSubmit={submit} aria-busy={busy}>
             <fieldset disabled={busy} className="min-w-0 space-y-3">
               {signup && <Field name="name" label="Full name" autoComplete="name" placeholder="Your name"
@@ -143,6 +145,10 @@ export default function AuthScreen({ signup = false }) {
                 placeholder="Repeat your password" value={form.confirmPassword} onChange={change}
                 error={errors.confirmPassword || (mismatch ? "Passwords don’t match." : "")} />}
               {message && <p role="alert" className="bg-red-50 text-red-800 rounded-xl px-3 py-2">{message}</p>}
+              {!signup && <div className="flex justify-between gap-2 text-xs font-medium text-indigo-700">
+                <Link to="/resend-verification" state={{email:form.email}}>Resend verification</Link>
+                <Link to="/forgot-password" state={{email:form.email}}>Forgot password?</Link>
+              </div>}
               <button type="submit" className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
                 {busy ? <><LoaderCircle className="animate-spin" size={18} />{signup ? "Creating account…" : "Signing in…"}</> :
                   <>{signup ? "Create account" : "Sign in"}<ArrowRight size={18} /></>}

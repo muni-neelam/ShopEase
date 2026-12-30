@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Product = require("../models/productModel");
 const Review = require("../models/reviewModel");
 const Wishlist = require("../models/wishlistModel");
+const Order = require("../models/orderModel");
 
 function endpoint(fn) {
   return async (req, res) => {
@@ -71,6 +72,22 @@ exports.getProductById = endpoint(async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Product unavailable" });
   res.json((await withRatings([product]))[0]);
+});
+
+exports.together = endpoint(async (req, res) => {
+  const seed = new mongoose.Types.ObjectId(req.params.id);
+  // Count distinct shoppers so one customer's repeated orders cannot create a trend.
+  const rows = await Order.aggregate([
+    { $match: { "items.product": seed, status: { $in: ["Confirmed", "Shipped", "Delivered"] },
+      paymentStatus: { $nin: ["Cancelled", "Awaiting"] }, user: { $ne: null } } },
+    { $unwind: "$items" },
+    { $match: { "items.product": { $ne: seed } } },
+    { $group: { _id: { product: "$items.product", user: "$user" } } },
+    { $group: { _id: "$_id.product", count: { $sum: 1 } } },
+    { $match: { count: { $gte: 2 } } },
+    { $sort: { count: -1, _id: 1 } }, { $limit: 12 }
+  ]);
+  res.json(rows.map(row => row._id));
 });
 
 exports.related = endpoint(async (req, res) => {
