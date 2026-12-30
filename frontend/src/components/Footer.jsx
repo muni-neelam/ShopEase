@@ -22,7 +22,7 @@ const Footer = () => {
           <ul className="space-y-2 text-sm">
             <li><Link to="/products" className="hover:text-white">All Products</Link></li>
             <li><Link to="/cart" className="hover:text-white">Cart</Link></li>
-            <li><Link  className="hover:text-white">Wishlist</Link></li>
+            <li><Link to="/wishlist" className="hover:text-white">Wishlist</Link></li>
             <li><Link to="/profile" className="hover:text-white">Profile</Link></li>
           </ul>
         </div>

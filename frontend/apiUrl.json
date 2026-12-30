@@ -6,6 +6,7 @@
   "ChangePhoto": "/auth/uploadImage",
   "GetProducts": "/products",
   "GetCart": "/cart",
+  "BuyNow": "/cart/buy",
   "AddToCart": "/cart/add",
   "RemoveFromCart": "/cart/remove",
   "SendMessage": "/contact/sendmessage",
@@ -14,6 +15,8 @@
   "GetUserAddress": "/address/get-address",
   "SavePaymentMethod": "/payment/save",
   "GetPaymentMethod": "/payment/get",
+  "ReviewOrder": "/order/review",
+  "PaymentStatus": "/order/payment/",
   "PlaceOrder": "/order/place-order",
   "GetOrders": "/order/my-orders"
 }

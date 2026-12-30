@@ -1,142 +1,55 @@
-import React, { useState } from "react";
-import {
-    Heart,
-    ShoppingCart,
-    Star,
-    Eye,
-} from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Heart, ImageOff, Plus, Star } from "lucide-react";
 
-const ProductCard = ({
-    product,
-    handleClick,
-    addToCart,
-}) => {
-    const [liked, setLiked] = useState(false);
+const currency = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const tones = ["#eee2d4", "#e6e3ec", "#ebe7df", "#f5ded7", "#e3e9ed", "#efe3d6"];
 
-    // Demo Rating
-    const rating = (4 + Math.random()).toFixed(1);
+export default function ProductCard({ product, liked, busy, toggle, addToCart, list, index }) {
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { _id, title, price, image, category, stock, sizes, colors, rating, reviewCount } = product;
+  const options = sizes.length || colors.length;
+  const url = "/product/" + _id;
 
-    // Demo Original Price (20% higher)
-    const originalPrice = Math.round(product.price * 1.2);
+  async function add() {
+    setPending(true);
+    try { await addToCart(product); }
+    finally { setPending(false); }
+  }
 
-    return (
-        <div className="group bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-gray-100">
-
-            {/* Image Section */}
-
-            <div className="relative bg-gray-50 h-60 overflow-hidden">
-
-                {/* Wishlist */}
-
-                <button
-                    onClick={() => setLiked(!liked)}
-                    className="absolute top-4 right-4 z-10 bg-white p-2 rounded-full shadow hover:scale-110 transition"
-                >
-                    <Heart
-                        size={18}
-                        className={
-                            liked
-                                ? "fill-red-500 text-red-500"
-                                : "text-gray-500"
-                        }
-                    />
-                </button>
-
-                {/* Category */}
-
-                <span className="absolute top-4 left-4 bg-indigo-100 text-indigo-600 text-xs px-3 py-1 rounded-full font-medium z-10 capitalize">
-                    {product.category}
-                </span>
-
-                {/* Quick View */}
-
-                <button
-                    onClick={() => handleClick(product._id)}
-                    className="absolute bottom-4 right-4 bg-white p-2 rounded-full shadow opacity-0 group-hover:opacity-100 transition"
-                >
-                    <Eye
-                        size={18}
-                        className="text-indigo-600"
-                    />
-                </button>
-
-                {/* Product Image */}
-
-                <img
-                    src={product.image}
-                    alt={product.title}
-                    onClick={() => handleClick(product._id)}
-                    className="w-full h-full object-contain p-6 cursor-pointer group-hover:scale-110 transition-transform duration-500"
-                />
-            </div>
-
-            {/* Content */}
-
-            <div className="p-5">
-
-                {/* Title */}
-
-                <h3
-                    onClick={() => handleClick(product._id)}
-                    className="font-semibold text-gray-800 text-lg line-clamp-2 cursor-pointer hover:text-indigo-600 transition"
-                >
-                    {product.title}
-                </h3>
-
-                {/* Rating */}
-
-                <div className="flex items-center gap-2 mt-3">
-
-                    <div className="flex">
-
-                        {[...Array(5)].map((_, index) => (
-                            <Star
-                                key={index}
-                                size={15}
-                                className="fill-yellow-400 text-yellow-400"
-                            />
-                        ))}
-
-                    </div>
-
-                    <span className="text-sm text-gray-500">
-                        {rating} (126)
-                    </span>
-
-                </div>
-
-                {/* Price */}
-
-                <div className="flex items-center gap-3 mt-4">
-
-                    <span className="text-2xl font-bold text-indigo-600">
-                        ₹{product.price}
-                    </span>
-
-                    <span className="text-gray-400 line-through">
-                        ₹{originalPrice}
-                    </span>
-
-                    <span className="text-green-600 text-sm font-semibold">
-                        20% OFF
-                    </span>
-
-                </div>
-
-                {/* Add to Cart */}
-
-                <button
-                    onClick={() => addToCart(product)}
-                    className="mt-6 w-full flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-purple-600 hover:to-indigo-700 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:shadow-lg"
-                >
-                    <ShoppingCart size={18} />
-
-                    Add to Cart
-                </button>
-
-            </div>
+  return (
+    <article className={list ? "flex items-center gap-4 sm:gap-7 border-b border-gray-200 pb-5" : "flex flex-col min-w-0"}>
+      <div className={"relative isolate rounded-2xl overflow-hidden " + (list ? "w-[36%] max-w-52 shrink-0" : "")}
+        style={{ backgroundColor: tones[index % tones.length] }}>
+        <Link to={url} className="studio block aspect-[1.05] focus-visible:outline-offset-[-4px]" aria-label={title}>
+          {failed || !image ? <ImageOff className="absolute left-[45%] top-[45%] text-gray-500" /> :
+            <img src={image} alt={title} onError={() => setFailed(true)} loading={index < 4 ? "eager" : "lazy"}
+              className="size-full object-contain p-[4%] mix-blend-multiply drop-shadow-md motion-safe:transition-transform duration-300 hover:scale-105" />}
+        </Link>
+        <button type="button" onClick={() => toggle(_id)} disabled={busy} aria-pressed={liked}
+          aria-label={liked ? "Remove from wishlist" : "Save to wishlist"}
+          className="absolute top-2 right-2 sm:top-3 sm:right-3 size-9 bg-white rounded-full grid place-items-center hover:text-indigo-600 shadow-sm">
+          <Heart size={19} className={liked ? "fill-indigo-600 text-indigo-600" : ""} />
+        </button>
+      </div>
+      <div className={"min-w-0 flex flex-col flex-1 " + (list ? "" : "pt-3 px-0.5")}>
+        <div className="flex flex-wrap gap-1 justify-between text-xs sm:text-sm text-gray-600 font-medium">
+          <span className="capitalize">{category?.replaceAll("-", " ")}</span>
+          {reviewCount > 0 && <span className="flex items-center gap-1"><Star size={14} className="text-amber-500 fill-current" />{rating.toFixed(1)} ({reviewCount})</span>}
         </div>
-    );
-};
-
-export default ProductCard;
+        <h2 className="font-semibold text-sm sm:text-base leading-tight tracking-tight mt-1 mb-3">
+          <Link to={url} className="hover:text-indigo-600 line-clamp-2">{title}</Link>
+        </h2>
+        {list && <p className="hidden sm:line-clamp-2 text-sm text-gray-600 mb-4">{product.description}</p>}
+        <div className="flex flex-wrap items-center gap-2 justify-between mt-auto">
+          <strong className="text-base sm:text-lg xl:text-xl tracking-tight">₹{currency.format(price)}</strong>
+          <button onClick={add} disabled={!stock || pending}
+            className="flex items-center justify-center gap-1 w-full sm:w-auto sm:min-w-20 min-h-9 px-3 text-sm font-semibold text-indigo-600 border border-indigo-600 rounded-lg hover:bg-indigo-600 hover:text-white disabled:opacity-50">
+            {!stock ? "Out of stock" : pending ? "Adding…" : options ? "Options" : <><Plus size={16} /> Add</>}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

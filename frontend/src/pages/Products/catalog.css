@@ -1,0 +1,36 @@
+.catalog button:not(:disabled) { cursor: pointer; }
+.catalog input[type=checkbox] { width: 18px; height: 18px; accent-color: #4f39f6; }
+.catalog input[type=number] { appearance: textfield; }
+.catalog input::-webkit-inner-spin-button { appearance: none; }
+.studio {
+  background: linear-gradient(155deg, #fff6, transparent 52%, #2519020d 78%, #fff3);
+}
+.price-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.price-thumb::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border: 3px solid #4f39f6;
+  border-radius: 50%;
+}
+.price-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border: 3px solid #4f39f6;
+  border-radius: 50%;
+}
+.catalog dialog[open] { margin: 0; height: 100dvh; max-height: none; }
+body:has(.catalog dialog[open]) { overflow: hidden; }

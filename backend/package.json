@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
+    "test": "node --test test/checkout.test.js test/catalog.test.js",
+    "purge-payment-details": "node src/purgePaymentDetails.js",
     "seed": "node src/seed.js"
   },
   "dependencies": {
@@ -19,6 +21,7 @@
     "nodemailer": "^7.0.10"
   },
   "devDependencies": {
+    "mongodb-memory-server-core": "^10.4.3",
     "nodemon": "^2.0.0"
   }
 }

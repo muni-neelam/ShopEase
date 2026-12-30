@@ -12,7 +12,7 @@ const orderRoute = require('./src/routes/orderRoute');
 const paymentRoute = require('./src/routes/paymentRoute');
 
 const app = express();
-connectDB();
+connectDB().then(require("./src/controllers/orderController").reconcilePayments);
 
 app.use(cors());
 app.use(express.json());

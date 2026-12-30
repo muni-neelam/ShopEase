@@ -1,0 +1,33 @@
+.storefront + footer { margin-top: 0; }
+.storefront button:enabled { cursor: pointer; }
+.storefront button:disabled { opacity: .6; }
+.store-hero {
+  background: radial-gradient(ellipse at 63% 10%, #ffddfa 0%, transparent 42%),
+              linear-gradient(120deg, #c9c4ff, #f5eeff 46%, #e9d0ff);
+}
+.hero-art {
+  background-size: 200% 201%;
+  background-repeat: no-repeat;
+  filter: brightness(1.125);
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent),
+              linear-gradient(to bottom, transparent, black 2%, black 98%, transparent);
+  mask-composite: intersect;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art { animation: reveal-collection .45s ease-out; }
+  @keyframes reveal-collection {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+}
+.shop-icon {
+  background-image: url("../assets/shop-categories.png");
+  background-size: 400% 200%;
+  background-repeat: no-repeat;
+}
+.store-offer {
+  background: radial-gradient(circle at 3% 135%, #ffffff20 0 18%, transparent 18.2%),
+              radial-gradient(circle at 92% -60%, #ffffff18 0 24%, transparent 24.2%),
+              linear-gradient(115deg, #7a46e5, #5224ba 50%, #8334c8);
+}

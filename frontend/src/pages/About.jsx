@@ -1,329 +1,100 @@
-import React from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ShieldCheck,
-  BadgeCheck,
-  HeartHandshake,
-  CreditCard,
-  Truck,
-  Lock,
-  Headphones,
-  Users,
-  Package,
-  Star,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Heart, MessageCircle, PackageCheck, Search } from "lucide-react";
+import founder from "../assets/image.jpg";
+import about from "../assets/About.png";
 
-import User from "../assets/image.jpg";
-import who from "../assets/who.png";
-import what from "../assets/what2.png";
-import aboutimg from "../assets/About.png"
+const team = [
+  { name: "Muni Neelam", role: "Founder & CEO", image: founder },
+  { name: "Priya Verma", role: "UI/UX Designer", image: "https://randomuser.me/api/portraits/women/40.jpg" },
+  { name: "Ajay Kumar", role: "Lead Developer", image: "https://randomuser.me/api/portraits/men/65.jpg" },
+];
 
-const About = () => {
+const features = [
+  {
+    icon: <Search size={21} />, title: "Start with a budget",
+    text: "Try a search like “fragrances under ₹150” to see fragrances in your price range.",
+    action: "Try smart search", to: "/products?q=fragrances+under+150",
+  },
+  {
+    icon: <Heart size={21} />, title: "Keep a shortlist",
+    text: "Tap the heart on a product to save it. Sign in on any device to pick up where you left off.",
+    action: "Open wishlist", to: "/wishlist",
+  },
+  {
+    icon: <PackageCheck size={21} />, title: "Follow your order",
+    text: "Find a purchase by name or order number, check its status and review delivery details.",
+    action: "View orders", to: "/profile",
+  },
+];
+
+function TeamMember({ member }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <div className="bg-linear-to-b from-indigo-50 via-white to-white">
+    <li className="flex items-center gap-4">
+      <div className="size-16 sm:size-20 shrink-0 rounded-full overflow-hidden bg-indigo-100 text-indigo-700 grid place-items-center font-bold">
+        {failed ? member.name.split(" ").map(word => word[0]).join("") :
+          <img src={member.image} alt="" loading="lazy" className="size-full object-cover" onError={() => setFailed(true)} />}
+      </div>
+      <div>
+        <h3 className="text-base font-semibold">{member.name}</h3>
+        <p className="text-slate-600 mt-1">{member.role}</p>
+      </div>
+    </li>
+  );
+}
 
-      {/* Hero */}
-      <section className="max-w-7xl mx-auto px-6 py-16">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-
-          <div>
-            <h1 className="text-5xl font-bold text-gray-900 leading-tight">
-              About <span className="text-indigo-600">ShopEase</span>
-            </h1>
-
-            <div className="w-20 h-1 bg-indigo-600 rounded-full my-5"></div>
-
-            <p className="text-gray-600 text-lg leading-8 mb-8">
-              We are dedicated to making online shopping easy,
-              affordable and enjoyable for everyone.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-
-              <div className="bg-white rounded-xl p-4 shadow-md">
-                <ShieldCheck className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">Trusted</h4>
-                <p className="text-sm text-gray-500">
-                  100% Secure Platform
-                </p>
-              </div>
-
-              <div className="bg-white rounded-xl p-4 shadow-md">
-                <BadgeCheck className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">Affordable</h4>
-                <p className="text-sm text-gray-500">
-                  Best Prices Everyday
-                </p>
-              </div>
-
-              <div className="bg-white rounded-xl p-4 shadow-md">
-                <HeartHandshake className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">Customer First</h4>
-                <p className="text-sm text-gray-500">
-                  Satisfaction Guaranteed
-                </p>
-              </div>
-
-            </div>
-          </div>
-
-          <img
-            src={aboutimg}
-            alt=""
-            className="rounded-3xl shadow-2xl"
-          />
-        </div>
-      </section>
-
-      {/* Who We Are */}
-      <section className="max-w-7xl mx-auto px-6 py-10">
-
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-
-          <img
-            src={who}
-            alt=""
-            className="rounded-3xl shadow-xl h-90"
-          />
-
-          <div>
-
-            <h2 className="text-4xl font-bold mb-5">
-              Who We Are
-            </h2>
-
-            <p className="text-gray-600 leading-8">
-              ShopEase started with a simple mission to provide
-              high-quality products at fair prices delivered to your
-              doorstep. We've grown into a trusted brand that values
-              quality, innovation and customer satisfaction.
-            </p>
-
-            <div className="grid grid-cols-3 gap-5 mt-10">
-
-              <div className="text-center">
-                <Users className="mx-auto text-indigo-600 mb-2" />
-                <h3 className="font-bold text-2xl">50K+</h3>
-                <p className="text-gray-500 text-sm">
-                  Happy Customers
-                </p>
-              </div>
-
-              <div className="text-center">
-                <Package className="mx-auto text-indigo-600 mb-2" />
-                <h3 className="font-bold text-2xl">10K+</h3>
-                <p className="text-gray-500 text-sm">
-                  Products
-                </p>
-              </div>
-
-              <div className="text-center">
-                <Star className="mx-auto text-indigo-600 mb-2" />
-                <h3 className="font-bold text-2xl">99%</h3>
-                <p className="text-gray-500 text-sm">
-                  Positive Reviews
-                </p>
-              </div>
-
-            </div>
-
-          </div>
-        </div>
-
-      </section>
-
-      {/* What We Do */}
-
-      <section className="max-w-7xl mx-auto px-6 py-16">
-
-        <div className="grid md:grid-cols-2 gap-10 items-center">
-
-          <div>
-
-            <h2 className="text-4xl font-bold mb-6">
-              What We Do
-            </h2>
-
-            <p className="text-gray-600 leading-8 mb-8">
-              We offer electronics, groceries, fashion and daily
-              essentials with secure payments, fast delivery and
-              excellent customer support.
-            </p>
-
-            <div className="grid grid-cols-2 gap-5">
-
-              <div className="bg-white p-5 rounded-xl shadow">
-                <CreditCard className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">
-                  Easy Payments
-                </h4>
-              </div>
-
-              <div className="bg-white p-5 rounded-xl shadow">
-                <Truck className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">
-                  Fast Delivery
-                </h4>
-              </div>
-
-              <div className="bg-white p-5 rounded-xl shadow">
-                <Lock className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">
-                  Secure Checkout
-                </h4>
-              </div>
-
-              <div className="bg-white p-5 rounded-xl shadow">
-                <Headphones className="text-indigo-600 mb-2" />
-                <h4 className="font-semibold">
-                  24/7 Support
-                </h4>
-              </div>
-
-            </div>
-
-          </div>
-
-          <img
-            src={what}
-            alt=""
-            className="rounded-3xl shadow-xl"
-          />
-
-        </div>
-
-      </section>
-
-      {/* Why Choose Us */}
-
-      <section className="bg-indigo-50 py-16">
-
-        <div className="max-w-6xl mx-auto px-6">
-
-          <h2 className="text-4xl font-bold text-center mb-12">
-            Why Choose Us?
-          </h2>
-
-          <div className="grid md:grid-cols-4 gap-6">
-
-            {[
-              {
-                icon: ShieldCheck,
-                title: "Quality Products",
-                text: "Trusted suppliers"
-              },
-              {
-                icon: Truck,
-                title: "Fast Delivery",
-                text: "Quick shipping"
-              },
-              {
-                icon: Lock,
-                title: "Secure Shopping",
-                text: "Protected payments"
-              },
-              {
-                icon: Headphones,
-                title: "Customer Support",
-                text: "Always available"
-              },
-            ].map((item, index) => {
-              const Icon = item.icon;
-
-              return (
-                <div
-                  key={index}
-                  className="bg-white rounded-2xl shadow-lg p-8 text-center hover:-translate-y-2 transition duration-300"
-                >
-                  <Icon
-                    className="mx-auto text-indigo-600 mb-4"
-                    size={40}
-                  />
-
-                  <h3 className="font-bold mb-2">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-gray-500">
-                    {item.text}
-                  </p>
-                </div>
-              );
-            })}
-
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* Team */}
-
-      <section className="max-w-6xl mx-auto py-16 px-6">
-
-        <h2 className="text-4xl font-bold text-center mb-12">
-          Meet Our Team
-        </h2>
-
-        <div className="grid md:grid-cols-3 gap-8">
-
-          {[
-            {
-              name: "Muni Neelam",
-              role: "Founder & CEO",
-              img: User,
-            },
-            {
-              name: "Priya Verma",
-              role: "UI/UX Designer",
-              img: "https://randomuser.me/api/portraits/women/40.jpg",
-            },
-            {
-              name: "Ajay Kumar",
-              role: "Lead Developer",
-              img: "https://randomuser.me/api/portraits/men/65.jpg",
-            },
-          ].map((member, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-3xl shadow-lg p-8 text-center hover:-translate-y-2 transition duration-300"
-            >
-              <img
-                src={member.img}
-                alt=""
-                className="w-28 h-28 rounded-full mx-auto object-cover border-4 border-indigo-100"
-              />
-
-              <h3 className="mt-5 font-bold text-xl">
-                {member.name}
-              </h3>
-
-              <p className="text-indigo-600">
-                {member.role}
-              </p>
-
-              <p className="text-gray-500 mt-3 text-sm">
-                Passionate about creating seamless shopping
-                experiences for our customers.
-              </p>
-            </div>
-          ))}
-
-        </div>
-
-        <div className="text-center mt-16">
-          <Link
-            to="/products"
-            className="bg-indigo-600 hover:bg-indigo-700 transition text-white px-8 py-4 rounded-xl shadow-lg"
-          >
-            Start Shopping →
+export default function About() {
+  return (
+    <main className="max-w-6xl mx-auto px-4 sm:px-7 pt-6 sm:pt-9 text-sm text-slate-950">
+      <section className="grid md:grid-cols-2 rounded-3xl overflow-hidden bg-indigo-50">
+        <div className="p-7 sm:p-10 lg:p-12 self-center">
+          <h1 className="text-2xl xl:text-[28px] tracking-tight font-bold">About <span className="text-indigo-600">ShopEase</span></h1>
+          <p className="mt-4 leading-6 text-slate-700">
+            We built ShopEase to make everyday shopping simpler. From the headphones you wear on your commute to the chair at your desk, we bring tech, fashion and home essentials together in one store.
+          </p>
+          <p className="mt-3 leading-6 text-slate-700">
+            Our goal is to help you choose with confidence. Compare prices, read customer reviews and save favourites until you’re ready.
+          </p>
+          <Link to="/products" className="mt-6 inline-flex items-center gap-3 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-white font-semibold px-5 py-3">
+            Explore products <ArrowRight size={17} />
           </Link>
         </div>
-
+        <img src={about} alt="" className="w-full h-full object-cover max-md:max-h-64" />
       </section>
 
-    </div>
-  );
-};
+      <section className="py-10 sm:py-12">
+        <h2 className="text-xl tracking-tight font-bold">Shopping with ShopEase</h2>
+        <div className="grid md:grid-cols-3 mt-5 gap-4">
+          {features.map(feature => (
+            <Link key={feature.to} to={feature.to} className="group flex flex-col rounded-2xl border border-slate-200 p-5 sm:p-6 hover:border-indigo-300 transition-colors">
+              <span className="size-10 rounded-xl grid place-items-center bg-indigo-50 text-indigo-600">{feature.icon}</span>
+              <h3 className="text-base font-semibold mt-4">{feature.title}</h3>
+              <p className="text-slate-600 leading-6 mt-1 mb-5">{feature.text}</p>
+              <span className="mt-auto inline-flex gap-2 items-center font-semibold text-indigo-700 group-hover:underline">
+                {feature.action} <ArrowUpRight size={16} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-export default About;
+      <section className="border-t border-slate-200 py-9">
+        <h2 className="text-xl tracking-tight font-bold">Meet our team</h2>
+        <ul className="grid md:grid-cols-3 gap-6 mt-6">
+          {team.map(member => <TeamMember key={member.name} member={member} />)}
+        </ul>
+      </section>
+
+      <section className="bg-indigo-50 p-6 sm:px-8 rounded-2xl flex flex-wrap gap-5 items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold">How can we help?</h2>
+          <p className="text-slate-600 mt-1">Ask about a product, an order or a return.</p>
+        </div>
+        <Link to="/contact" className="inline-flex items-center gap-2 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:border-indigo-500 font-semibold px-4 py-3">
+          <MessageCircle size={17} />Contact us
+        </Link>
+      </section>
+    </main>
+  );
+}

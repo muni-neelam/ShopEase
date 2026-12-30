@@ -1,143 +1,201 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import BannerImage from "../assets/Hero-Image.png";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  ShieldCheck,
+  Truck,
+  Zap,
+} from "lucide-react";
+import artwork from "../assets/shop-carousel.png";
 
-function Banner() {
-  const navigate = useNavigate();
+const slides = [
+  {
+    tag: "Everyday favourites",
+    title: "Welcome to",
+    accent: "ShopEase",
+    text: "Your one-stop destination for smart shopping.",
+    link: "/products",
+    action: "Shop now",
+  },
+  {
+    tag: "Electronics",
+    title: "Turn up",
+    accent: "the sound",
+    text: "Explore headphones, watches and everyday tech.",
+    link: "/products?category=electronics",
+    action: "Shop tech",
+  },
+  {
+    tag: "Fashion",
+    title: "Find your",
+    accent: "own style",
+    text: "From crisp shirts to easy weekend looks.",
+    link: "/products?category=clothing",
+    action: "Shop fashion",
+  },
+  {
+    tag: "Home & living",
+    title: "Make it",
+    accent: "feel like home",
+    text: "Bring comfort to your favourite corner.",
+    link: "/products?category=furniture&category=home-decoration",
+    action: "Shop home",
+  },
+];
+
+export default function Banner() {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [hover, setHover] = useState(false);
+  const start = useRef(null);
+  const slide = slides[index];
+
+  useEffect(() => {
+    if (!playing || hover) return;
+    const timer = setInterval(() => {
+      if (!document.hidden)
+        setIndex((previous) => (previous + 1) % slides.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [playing, hover]);
+
+  function select(next) {
+    setPlaying(false);
+    setIndex((next + slides.length) % slides.length);
+  }
 
   return (
-    <section className="w-full px-4 sm:px-6 lg:px-8 pt-4">
-      <div className="relative max-w-7xl mx-auto overflow-hidden rounded-3xl bg-linear-to-r from-indigo-700 via-purple-600 to-pink-500 shadow-xl">
-        {/* Decorative Background Circles */}
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full" />
-
-        <div className="absolute -bottom-32 left-1/3 w-72 h-72 bg-white/5 rounded-full" />
-
-        <div className="absolute top-1/2 right-1/3 w-32 h-32 bg-pink-400/10 rounded-full blur-2xl" />
-
-        {/* Main Content */}
-        <div className="relative min-h-[430px] flex flex-col md:flex-row items-center">
-          {/* ================= LEFT CONTENT ================= */}
-          <div className="w-full md:w-[55%] px-6 sm:px-10 lg:px-12 py-12 md:py-14 text-white">
-            {/* Small Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/20 backdrop-blur-sm text-xs sm:text-sm font-medium mb-5">
-              <span>✨</span>
-              Big Savings on Top Brands
-            </div>
-
-            {/* Heading */}
-            <h1 className="text-4xl sm:text-5xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-              Welcome to{" "}
-              <span className="text-orange-400">ShopEase</span>
-            </h1>
-
-            {/* Sub Heading */}
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-semibold mt-4">
-              Your One-Stop Destination for Smart Shopping
-            </h2>
-
-            {/* Description */}
-            <p className="mt-4 text-sm sm:text-base text-white/85 leading-relaxed max-w-xl">
-              Discover trending products, unbeatable prices, and fast delivery.
-              Shop your favorites with ease and comfort, only on ShopEase.
-            </p>
-
-            {/* Buttons */}
-            <div className="flex flex-wrap items-center gap-4 mt-7">
-              <button
-                onClick={() => navigate("/products")}
-                className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-              >
-                Shop Now
-                <span className="text-lg">→</span>
-              </button>
-
-              <button
-                onClick={() => navigate("/products")}
-                className="inline-flex items-center gap-2 border border-white/60 hover:bg-white hover:text-indigo-700 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 cursor-pointer"
-              >
-                Explore Deals
-                <span>→</span>
-              </button>
-            </div>
-
-            {/* Benefits */}
-            {/* <div className="flex flex-wrap gap-x-7 gap-y-4 mt-9">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
-                  🚚
-                </div>
-
-                <div>
-                  <p className="text-xs font-semibold">Free Delivery</p>
-                  <p className="text-[10px] text-white/70">
-                    On orders above ₹499
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
-                  ↩️
-                </div>
-
-                <div>
-                  <p className="text-xs font-semibold">Easy Returns</p>
-                  <p className="text-[10px] text-white/70">
-                    7-day return policy
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
-                  🔒
-                </div>
-
-                <div>
-                  <p className="text-xs font-semibold">Secure Payment</p>
-                  <p className="text-[10px] text-white/70">
-                    100% secure checkout
-                  </p>
-                </div>
-              </div>
-            </div> */}
+    <section
+      aria-label="Shop collections"
+      aria-roledescription="carousel"
+      className="store-hero relative isolate overflow-hidden rounded-3xl touch-pan-y"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHover(true);
+      }}
+      onPointerLeave={() => setHover(false)}
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) setPlaying(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") select(index - 1);
+        if (event.key === "ArrowRight") select(index + 1);
+      }}
+      onTouchStart={(event) => {
+        start.current = event.touches[0].clientX;
+      }}
+      onTouchEnd={(event) => {
+        const delta = event.changedTouches[0].clientX - start.current;
+        if (Math.abs(delta) > 50) select(index + (delta < 0 ? 1 : -1));
+      }}
+    >
+      <div className="grid md:grid-cols-[54%_46%] items-center">
+        <div
+          className="text-center md:text-left pt-6 md:py-9 px-4 md:pl-14 lg:pl-20"
+          aria-live={playing ? "off" : "polite"}
+        >
+          <span className="inline-block bg-white/75 rounded-full px-3 py-1 text-xs font-semibold">
+            {slide.tag}
+          </span>
+          <h1 className="mt-3 text-[clamp(1.625rem,8vw,2rem)] md:text-[clamp(2.2rem,4vw,3.65rem)] font-extrabold tracking-tight leading-[1.04]">
+            {slide.title}
+            <br />
+            <span className="bg-linear-to-r from-violet-700 to-fuchsia-600 text-transparent bg-clip-text">
+              {slide.accent}
+            </span>
+          </h1>
+          <p className="mt-3 min-h-10 lg:min-h-0 text-sm lg:text-base font-medium">
+            {slide.text}
+          </p>
+          <div className="hidden lg:flex gap-6 my-5 text-xs font-semibold [&_svg]:text-violet-700">
+            <span className="flex items-center gap-2">
+              <Zap size={17} />
+              Great deals
+            </span>
+            <span className="flex items-center gap-2">
+              <Truck size={17} />
+              Free delivery
+            </span>
+            <span className="flex items-center gap-2">
+              <ShieldCheck size={17} />
+              Secure payment
+            </span>
           </div>
-
-          {/* ================= RIGHT IMAGE ================= */}
-          <div className="hidden md:flex w-[45%] h-full min-h-[430px] items-center justify-center relative">
-            {/* Offer Badge */}
-            <div className="absolute top-10 right-8 lg:right-12 z-10 bg-linear-to-r from-orange-400 to-orange-500 text-white px-5 py-2.5 rounded-xl shadow-lg transform rotate-2">
-              <p className="text-lg font-extrabold leading-none">
-                🔥 Flat 50% OFF
-              </p>
-
-              <p className="text-[11px] text-center font-medium mt-1">
-                on First Order!
-              </p>
-            </div>
-
-            {/* Image Glow */}
-            <div className="absolute w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-
-            <img
-              src={BannerImage}
-              alt="ShopEase Banner Illustration"
-              className="relative z-10 w-[85%] max-w-[500px] h-[380px] object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-500"
+          <div className="mt-5 flex flex-wrap justify-center md:justify-start gap-2 sm:gap-4 font-semibold text-xs sm:text-sm">
+            <Link
+              to={slide.link}
+              className="inline-flex items-center gap-2 bg-linear-to-r from-indigo-600 to-violet-700 rounded-xl text-white px-4 sm:px-6 py-3 hover:brightness-110"
+            >
+              {slide.action}
+              <ArrowRight size={16} />
+            </Link>
+            <a
+              href="#offers"
+              className="rounded-xl border border-violet-600 px-4 sm:px-6 py-3 text-indigo-900 hover:bg-white/50"
+            >
+              Explore deals
+            </a>
+          </div>
+        </div>
+        <div
+          key={index}
+          aria-hidden="true"
+          className="hero-art w-[77%] max-w-80 mx-auto md:max-w-none md:w-[96%] aspect-[1.51] my-2 mb-9 md:my-3 md:mr-[4%]"
+          style={{
+            backgroundImage: "url(" + artwork + ")",
+            backgroundPosition:
+              (index % 2 ? "100%" : "0%") + " " + (index < 2 ? "0%" : "100%"),
+          }}
+        />
+      </div>
+      {[-1, 1].map((step) => (
+        <button
+          key={step}
+          aria-label={step < 0 ? "Previous slide" : "Next slide"}
+          onClick={() => select(index + step)}
+          className={
+            "absolute top-[72%] md:top-1/2 -translate-y-1/2 size-9 bg-white/85 rounded-full grid place-items-center shadow-sm hover:bg-white " +
+            (step < 0 ? "left-2 lg:left-4" : "right-2 lg:right-4")
+          }
+        >
+          {step < 0 ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+        </button>
+      ))}
+      <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center">
+        {slides.map(({ tag }, i) => (
+          <button
+            key={tag}
+            aria-label={"Show " + tag}
+            aria-pressed={index === i}
+            onClick={() => select(i)}
+            className="grid place-items-center size-6"
+          >
+            <span
+              className={
+                "size-2.5 rounded-full " +
+                (i === index
+                  ? "bg-indigo-700"
+                  : "bg-white border border-indigo-300")
+              }
             />
-          </div>
-        </div>
-
-        {/* Slider-style Indicators */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
-          <span className="w-6 h-1.5 rounded-full bg-white" />
-          <span className="w-1.5 h-1.5 rounded-full bg-white/50" />
-          <span className="w-1.5 h-1.5 rounded-full bg-white/50" />
-          <span className="w-1.5 h-1.5 rounded-full bg-white/50" />
-        </div>
+          </button>
+        ))}
+        <button
+          className="grid place-items-center size-7 text-indigo-900"
+          aria-label={playing ? "Pause carousel" : "Play carousel"}
+          onClick={() => {
+            setPlaying(!playing);
+            setHover(false);
+          }}
+        >
+          {playing ? <Pause size={14} /> : <Play size={14} />}
+        </button>
       </div>
     </section>
   );
 }
-
-export default Banner;

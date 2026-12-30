@@ -1,13 +1,16 @@
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import api from "../../services/api";
 import { showErrorToast, showSuccessToast } from "../../components/Toaster";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import apiUrl from "../../../apiUrl.json";
 import { CartContext } from "../../context/CartContext";
-import CartStepper from "../../components/CartStepper";
+import CheckoutLayout, { CheckoutNotice, OrderItems } from "./CheckoutLayout";
+import { ArrowLeft, ShoppingBag, TicketPercent } from "lucide-react";
 import Loader from "../../components/Loader";
 
 const Cart = () => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [couponCode, setCouponCode] = useState("");
@@ -17,246 +20,101 @@ const Cart = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchCart();
-  }, []);
-
-  // Fetch Cart
-  const fetchCart = async () => {
-    try {
-      const res = await api.get(apiUrl.GetCart);
-      setItems(res.data.items);
-      setLoading(false);
-    } catch (err) {
-      console.error(err);
-      setLoading(false);
-    }
-  };
-
-  // Remove Item
-  const removeItem = async (productId) => {
-    try {
-      await api.post(apiUrl.RemoveFromCart, { productId });
-      setItems((prev) => prev.filter((item) => item.product._id !== productId));
-      fetchCartCount();
-      showSuccessToast("Item removed");
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // Increase quantity
-  const increaseQty = async (productId, currentQty) => {
-    try {
-      await api.post(apiUrl.AddToCart, { productId, qty: currentQty + 1 });
-      setItems((prev) =>
-        prev.map((item) =>
-          item.product._id === productId
-            ? { ...item, qty: item.qty + 1 }
-            : item,
-        ),
-      );
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  // Decrease quantity
-  const decreaseQty = async (productId, currentQty) => {
-    try {
-      if (currentQty <= 1) {
-        await removeItem(productId);
-        return;
+    async function fetchCart() {
+      try {
+        const res = await api.get(apiUrl.GetCart);
+        if (res.data.pendingOrder) {
+          navigate("/cart/review?order=" + res.data.pendingOrder, { replace: true });
+          return;
+        }
+        setItems(res.data.items);
+        if (res.data.coupon) {
+          const review = await api.get(apiUrl.ReviewOrder);
+          setDiscount(review.data.discount);
+          setAppliedCoupon(true);
+          setCouponCode(res.data.coupon);
+        }
+        setLoading(false);
+      } catch (err) {
+        if (!err.response || err.response.status !== 409) setError("Unable to load cart");
+        else showErrorToast(err.response.data.message);
+        setLoading(false);
       }
-      await api.post(apiUrl.RemoveFromCart, { productId });
-      setItems((prev) =>
-        prev.map((item) =>
-          item.product._id === productId
-            ? { ...item, qty: item.qty - 1 }
-            : item,
-        ),
-      );
-    } catch (err) {
-      console.error(err);
     }
-  };
+    fetchCart();
+  }, [navigate]);
 
-  // function to apply coupon
-  const applyCoupon = async () => {
-    if (appliedCoupon) {
-      showErrorToast("Coupon already applied");
+  async function changeItem(item, qty) {
+    setBusy(true);
+    const { _id: itemId, size, color } = item;
+    try {
+      const response = qty > 0
+        ? await api.post(apiUrl.AddToCart, { productId: item.product._id, itemId, size, color, qty })
+        : await api.post(apiUrl.RemoveFromCart, { itemId });
+      setItems(response.data.items);
+      setDiscount(0);
       setCouponCode("");
-      return;
+      setAppliedCoupon(false);
+      fetchCartCount();
+    } catch (err) {
+      showErrorToast(err.response?.data?.message || "Unable to update cart");
+    } finally {
+      setBusy(false);
     }
+  }
+
+  const applyCoupon = async event => {
+    event.preventDefault();
+    if (busy || appliedCoupon || !couponCode.trim()) return;
+    setBusy(true);
     try {
       const res = await api.post(apiUrl.ApplyCoupon, {
         coupon: couponCode,
-        subtotal: subtotal,
       });
       setDiscount(res.data.discount);
       setAppliedCoupon(true);
       showSuccessToast(res.data.message);
-      setCouponCode("");
     } catch (err) {
       showErrorToast(err.response?.data?.message || "Failed to apply coupon");
-      setCouponCode("");
+    } finally {
+      setBusy(false);
     }
   };
 
   if (loading) return <Loader />;
 
-  if (items.length === 0)
-    return (
-      <div className="flex flex-col justify-center items-center h-screen">
-        <p className="text-2xl mb-3">Your Cart is Empty </p>
-        <a
-          href="/products"
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
-        >
-          Shop Now
-        </a>
+  if (error) return <CheckoutNotice title={error}><a className="text-indigo-700 underline" href="/cart">Try again</a></CheckoutNotice>;
+  if (!items.length) return (
+    <CheckoutNotice icon={<ShoppingBag size={30} />} title="Your cart is empty">
+      <p>Browse the store or revisit your saved favourites.</p>
+      <div className="flex flex-wrap items-center justify-center gap-5 font-semibold">
+        <Link className="bg-indigo-600 text-white rounded-xl px-5 py-3" to="/products">Browse products</Link>
+        <Link className="text-indigo-700" to="/wishlist">My wishlist</Link>
       </div>
-    );
-
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.product?.price * item.qty,
-    0,
+    </CheckoutNotice>
   );
-  const total = subtotal - discount;
 
+  const subtotal = items.reduce((sum, item) => sum + Math.round((item.product?.price || 0) * 100) * item.qty, 0) / 100;
+  const unavailable = items.some(item => !item.product || item.qty > item.product.stock);
+  const coupon = appliedCoupon ? couponCode.toUpperCase().trim() : "";
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-10">
-      {/* PROGRESS BAR */}
-      <CartStepper />
-
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* LEFT — Cart Items */}
-        <div className="lg:col-span-2 bg-white rounded-lg shadow p-6">
-          <h2 className="text-2xl font-semibold mb-6">
-            Cart ({items.length} items)
-          </h2>
-
-          <div className="space-y-6">
-            {items.map((item) => (
-              <div
-                key={item.product._id}
-                className="flex items-start justify-between border-b pb-6"
-              >
-                <div className="flex gap-4">
-                  {/* Product Image */}
-                  <img
-                    src={item.product.image ? item.product.image : "https://via.placeholder.com/150"}
-                    className="w-24 h-24 object-cover rounded-md border"
-                  />
-
-                  {/* Details */}
-                  <div>
-                    <h3 className="text-lg font-semibold">
-                      {item.product.title}
-                    </h3>
-                    <p className="text-gray-500 text-sm">
-                      ₹{item.product.price}
-                    </p>
-
-                    {/* Qty Stepper */}
-                    <div className="flex items-center gap-3 mt-3">
-                      <button
-                        onClick={() => decreaseQty(item.product._id, item.qty)}
-                        className="px-3 py-1 rounded border hover:bg-gray-200"
-                      >
-                        –
-                      </button>
-
-                      <span className="text-lg font-semibold">{item.qty}</span>
-
-                      <button
-                        onClick={() => increaseQty(item.product._id, item.qty)}
-                        className="px-3 py-1 rounded border hover:bg-gray-200"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <button
-                      onClick={() => removeItem(item.product._id)}
-                      className="text-red-500 text-sm mt-2 hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-
-                {/* Price * qty */}
-                <p className="text-lg font-semibold">
-                  ₹{item.product.price * item.qty}
-                </p>
-              </div>
-            ))}
+    <CheckoutLayout title="Shopping cart" summary={{ items, subtotal, discount, total: subtotal - discount, coupon }}
+      action="Continue to address" busy={busy} disabled={unavailable} onContinue={() => navigate("/cart/address")}
+      extra={appliedCoupon ? <p className="text-emerald-700 rounded-xl p-3 bg-emerald-50">Coupon applied. Changing items will clear it.</p> :
+        <form onSubmit={applyCoupon}>
+          <label className="flex gap-2 items-center font-medium mb-2" htmlFor="coupon"><TicketPercent size={16} />Coupon code</label>
+          <div className="flex gap-2">
+            <input id="coupon" value={couponCode} onChange={e => setCouponCode(e.target.value)} disabled={busy}
+              className="min-w-0 flex-1 border border-slate-300 rounded-lg p-2.5 text-base sm:text-sm focus:outline-indigo-600" placeholder="Enter code" />
+            <button disabled={busy || !couponCode.trim()} className="px-4 rounded-lg text-indigo-700 font-semibold bg-indigo-50 hover:bg-indigo-100">Apply</button>
           </div>
-        </div>
-
-        {/* RIGHT — Sticky Summary */}
-        <div className="lg:sticky lg:top-20 h-fit">
-          <div className="bg-white shadow rounded-lg p-6">
-            <h3 className="text-xl font-semibold mb-6">Order Summary</h3>
-
-            <div className="space-y-3 text-gray-700">
-              <div className="flex justify-between text-sm">
-                <span>Subtotal</span>
-                <span>₹{subtotal}</span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span>Shipping</span>
-                <span className="text-green-600">Free</span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span>Discount</span>
-                <span className="text-red-500">- ₹{discount}</span>
-              </div>
-
-              <hr />
-
-              <div className="flex justify-between font-semibold text-lg">
-                <span>Total</span>
-                <span>₹{total}</span>
-              </div>
-            </div>
-
-            {/* Coupon */}
-            <div className="mt-6 flex gap-2">
-              <input
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
-                placeholder="Enter coupon"
-                className="flex-1 border px-3 py-2 rounded"
-                disabled={appliedCoupon}
-              />
-
-              <button
-                onClick={applyCoupon}
-                className="px-4 py-2 bg-black text-white rounded-md cursor-pointer"
-                disabled={appliedCoupon}
-              >
-                Apply
-              </button>
-            </div>
-
-            {/* Checkout */}
-            <button
-              onClick={() => navigate("/cart/address")}
-              className="w-full mt-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-lg cursor-pointer"
-            >
-              Checkout Now
-            </button>
-
-            <p className="text-gray-500 text-xs mt-3">
-              Full refund if not delivered • Secure payment gateway
-            </p>
-          </div>
-        </div>
+        </form>}>
+      <div className="rounded-2xl border border-slate-200 p-4 sm:p-6">
+        <OrderItems items={items} changeItem={changeItem} busy={busy} />
       </div>
-    </div>
+      {unavailable && <p role="alert" className="mt-3 text-red-700">Adjust quantities or remove unavailable items to continue.</p>}
+      <Link to="/products" className="mt-5 inline-flex gap-2 items-center text-indigo-700 font-semibold"><ArrowLeft size={16} />Continue shopping</Link>
+    </CheckoutLayout>
   );
 };
 

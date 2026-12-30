@@ -1,186 +1,62 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { MapPin } from "lucide-react";
+import CheckoutLayout, { CheckoutNotice } from "./CheckoutLayout";
+import useCheckout from "./useCheckout";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
-import { showErrorToast, showSuccessToast } from "../../components/Toaster";
-import CartStepper from "../../components/CartStepper";
-import { useNavigate } from "react-router-dom";
+import { showErrorToast } from "../../components/Toaster";
 import Loader from "../../components/Loader";
 
-const CartAddress = () => {
+const fields = [
+  ["name", "Full name", "name"],
+  ["phone", "Phone number", "tel"],
+  ["street", "Street address", "street-address"],
+  ["city", "City", "address-level2"],
+  ["state", "State", "address-level1"],
+  ["pincode", "PIN code", "postal-code"],
+];
+
+export default function CartAddress() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [errors, setErrors] = useState({});
-  const [address, setAddress] = useState({
-    name: "",
-    state: "",
-    city: "",
-    pincode: "",
-    street: "",
-    phone: "",
-  });
+  const { summary, saved, error, search } = useCheckout(apiUrl.GetUserAddress);
+  const [busy, setBusy] = useState(false);
 
-  // Fetch saved address
-  const fetchAddress = async () => {
-    setLoading(true);
+  async function save(event) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const address = Object.fromEntries(fields.map(([key]) => [key, form.get(key).trim()]));
+    setBusy(true);
     try {
-      const res = await api.get(apiUrl.GetUserAddress);
-      console.log("fetched address...", res);
-      const addr = res.data;
-      setAddress({
-        name: addr.name || "",
-        state: addr.state || "",
-        city: addr.city || "",
-        pincode: addr.pincode || "",
-        street: addr.street || "",
-        phone: addr.phone || "",
-      });
-    } catch (err) {
-      console.log("No saved address");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchAddress();
-  }, []);
-
-  const validateForm = () => {
-    const newErrors = {};
-    if (!address.name) newErrors.name = "Name is required";
-    if (!address.phone) newErrors.phone = "Phone is required";
-    if (!address.state) newErrors.state = "State is required";
-    if (!address.city) newErrors.city = "City is required";
-    if (!address.pincode) newErrors.pincode = "Pincode is required";
-    if (!address.street) newErrors.street = "Street is required";
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Handle input change
-  const handleChange = (e) => {
-    setAddress({ ...address, [e.target.name]: e.target.value });
-    setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
-  };
-
-  // Save API
-  const saveAddress = async (e) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-    setLoading(true);
-    try {
-      const res = await api.post(apiUrl.SaveUserAddress, address);
-      console.log("response...", res);
-      setLoading(false);
-      showSuccessToast("Address saved");
-      navigate("/cart/payment");
+      await api.post(apiUrl.SaveUserAddress, address);
+      navigate("/cart/payment" + search);
     } catch {
-      showErrorToast("Failed to save address");
-    } finally {
-      setLoading(false);
+      showErrorToast("Couldn’t save your address. Please try again.");
+      setBusy(false);
     }
-  };
+  }
 
-  // Show loader
-  if (loading) return <Loader />;
-
+  if (error) return <CheckoutNotice title={error}><Link className="underline" to="/cart">Return to cart</Link></CheckoutNotice>;
+  if (!summary) return <Loader />;
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4 md:px-10">
-      <CartStepper />
-      <div className="max-w-3xl mx-auto bg-white rounded-lg shadow p-6">
-        <h2 className="text-xl font-semibold mb-6">Shipping Address</h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold">
-              Name <span className="text-red-500">*</span>
+    <CheckoutLayout title="Delivery address" preview summary={summary} action="Save & Continue" form="address" busy={busy}>
+      <form id="address" onSubmit={save} className="border border-slate-200 rounded-2xl p-5 sm:p-6">
+        <p className="flex items-start gap-2 mb-6 text-slate-600"><MapPin size={18} className="text-indigo-600 shrink-0" />
+          We’ll save this address for your next order.</p>
+        <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-5 min-w-0">
+          {fields.map(([key, label, autocomplete]) => (
+            <label key={key} className={key === "street" ? "sm:col-span-2" : ""}>
+              <span className="font-semibold">{label}</span>
+              <input required pattern=".*\S.*" title="Enter a value" type={key === "phone" ? "tel" : "text"}
+                inputMode={key === "pincode" ? "numeric" : undefined} autoComplete={autocomplete}
+                name={key} defaultValue={saved?.[key] || ""}
+                placeholder={key === "street" ? "House number, street and locality" : undefined}
+                className="block w-full min-w-0 mt-2 border border-slate-300 p-3 rounded-xl text-base sm:text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
             </label>
-            <input
-              className="border p-2 rounded"
-              placeholder="Full Name"
-              name="name"
-              value={address.name}
-              onChange={handleChange}
-            />
-             {errors.name && <p className="text-red-500">{errors.name}</p>}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold">
-              Phone <span className="text-red-500">*</span>
-            </label>
-            <input
-              className="border p-2 rounded"
-              placeholder="Phone"
-              name="phone"
-              value={address.phone}
-              onChange={handleChange}
-            />
-              {errors.phone && <p className="text-red-500">{errors.phone}</p>}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold">
-              State <span className="text-red-500">*</span>
-            </label>
-            <input
-              className="border p-2 rounded"
-              placeholder="State"
-              name="state"
-              value={address.state}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold">
-              City <span className="text-red-500">*</span>
-            </label>
-            <input
-              className="border p-2 rounded"
-              placeholder="City"
-              name="city"
-              value={address.city}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="font-semibold">
-              Pincode <span className="text-red-500">*</span>
-            </label>
-            <input
-              className="border p-2 rounded"
-              placeholder="Pincode"
-              name="pincode"
-              value={address.pincode}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1 mt-3">
-          <label className="font-semibold">
-            Address <span className="text-red-500">*</span>
-          </label>
-          <input
-            className="border p-2 rounded col-span-2"
-            placeholder="Street Address"
-            name="street"
-            value={address.street}
-            onChange={handleChange}
-          />
-        </div>
-
-        <button
-          onClick={saveAddress}
-          className="w-full mt-6 bg-black text-white py-3 rounded-md text-lg cursor-pointer"
-        >
-          Save & Continue
-        </button>
-      </div>
-    </div>
+          ))}
+        </fieldset>
+      </form>
+    </CheckoutLayout>
   );
-};
-
-export default CartAddress;
+}
