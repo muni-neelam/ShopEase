@@ -5,7 +5,7 @@ import { Heart, ImageOff, Plus, Star } from "lucide-react";
 const currency = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 const tones = ["#eee2d4", "#e6e3ec", "#ebe7df", "#f5ded7", "#e3e9ed", "#efe3d6"];
 
-export default function ProductCard({ product, liked, busy, toggle, addToCart, list, index, compare, selected }) {
+export default function ProductCard({ product, liked, busy, toggle, addToCart, list, index }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const { _id, title, price, image, category, stock, sizes, colors, rating, reviewCount } = product;
@@ -49,11 +49,6 @@ export default function ProductCard({ product, liked, busy, toggle, addToCart, l
             {!stock ? "Out of stock" : pending ? "Adding…" : options ? "Options" : <><Plus size={16} /> Add</>}
           </button>
         </div>
-        {compare && <label className="flex gap-2 items-center text-xs text-slate-600 mt-3 cursor-pointer">
-          <input type="checkbox" checked={selected.includes(_id)} onChange={() => compare(_id)}
-            disabled={selected.length >= 4 && !selected.includes(_id)} aria-label={"Compare " + title}/>
-          Compare
-        </label>}
       </div>
     </article>
   );

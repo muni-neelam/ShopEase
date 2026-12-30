@@ -7,7 +7,7 @@ ShopEase is a MERN storefront for browsing products, saving favourites and placi
 ## What you can do
 
 - Search by product, category or budget. Try **shirts under ₹1,500**.
-- Compare products using customer ratings and recommendations based on catalog text.
+- Discover products with Ask ShopEase and personalized recommendations.
 - Save a wishlist, choose sizes and colours, and manage quantities in the cart.
 - Use Buy Now for a single product without replacing your regular cart.
 - Apply a coupon, review delivery and payment details, and place an order.

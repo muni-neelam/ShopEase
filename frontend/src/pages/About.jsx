@@ -54,7 +54,7 @@ export default function About() {
             We built ShopEase to make everyday shopping simpler. From the headphones you wear on your commute to the chair at your desk, we bring tech, fashion and home essentials together in one store.
           </p>
           <p className="mt-3 leading-6 text-slate-700">
-            Our goal is to help you choose with confidence. Compare prices, read customer reviews and save favourites until you’re ready.
+            Our goal is to help you choose with confidence. Read customer reviews and save favourites until you’re ready.
           </p>
           <Link to="/products" className="mt-6 inline-flex items-center gap-3 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-white font-semibold px-5 py-3">
             Explore products <ArrowRight size={17} />

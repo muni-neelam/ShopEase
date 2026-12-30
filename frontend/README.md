@@ -8,8 +8,6 @@ The storefront uses React 19, React Router, Tailwind CSS 4 and Axios. Vite runs 
 
 On Products, Ask ShopEase uses the [backend Groq integration](../backend/README.md#optional-groq-shopping-assistant). Replies identify the active provider. No frontend key is needed.
 
-Visual search loads the quantized Xenova CLIP ViT-B/32 vision encoder from Hugging Face and the bundled ONNX runtime on demand. The browser computes normalized image embeddings in a worker and ranks products by cosine similarity. Photos stay on the device. Catalog hosts must permit cross-origin reads. The first search downloads roughly 90 MB of model weights plus runtime files. Later searches reuse product vectors in memory. If inference fails, the UI identifies the color and shape fallback.
-
 ## Start the storefront
 
 Run these commands from `frontend/` with Node.js 22.12 or newer. Start the [API](../backend/README.md) separately.

@@ -22,10 +22,6 @@ export default function Products({ wishlist = false }) {
   const list = params.get("view") === "list";
   const page = Number(params.get("page") || 1);
   const [removed, setRemoved] = useState(null);
-  const [selected, setSelected] = useState([]);
-  function compare(id) {
-    setSelected(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids,id].slice(0,4));
-  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [result, setResult] = useState({ categories: [], items: [], total: 0, pages: 0 });
@@ -177,7 +173,7 @@ export default function Products({ wishlist = false }) {
                 </div>
               </div>
             </div>
-            {!wishlist && <ShoppingTools key={account(user)} user={user} selected={selected} toggle={compare}/>}
+            {!wishlist && <ShoppingTools key={account(user)} user={user}/>}
           </div>
           <div className="flex gap-6">
             {!wishlist && <aside className="hidden lg:block w-56 xl:w-[19%] shrink-0 sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto self-start border-r border-gray-200 pr-6">
@@ -204,7 +200,6 @@ export default function Products({ wishlist = false }) {
                       <div key={i} className="rounded-2xl bg-gray-100 animate-pulse aspect-square" />)}
                     {result.items.map((product, index) => (
                       <ProductCard key={product._id} product={product} index={index} list={list}
-                        compare={!wishlist && compare} selected={selected}
                         liked={saved.includes(product._id)} busy={busy || (wishlist && loading)} toggle={() => toggleSaved(product)} addToCart={addToCart} />
                     ))}
                   </div>
