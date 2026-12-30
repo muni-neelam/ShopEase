@@ -1,71 +1,39 @@
-import { useLocation } from "react-router-dom";
+import { Check } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 
-const steps = ["Cart", "Address", "Payment", "Review"];
+const steps = [
+  ["Cart", "/cart"], ["Address", "/cart/address"],
+  ["Payment", "/cart/payment"], ["Review", "/cart/review"],
+];
 
-const CartStepper = () => {
-  const location = useLocation();
-
-  const stepIndex = () => {
-    if (location.pathname.includes("review")) return 3;
-    if (location.pathname.includes("payment")) return 2;
-    if (location.pathname.includes("address")) return 1;
-    return 0;
-  };
-
-  const currentStep = stepIndex();
+export default function CartStepper() {
+  const { pathname, search } = useLocation();
+  const instant = new URLSearchParams(search).has("buy");
+  const visible = instant ? steps.slice(1) : steps;
+  const current = visible.findIndex(([, path]) => path === pathname);
 
   return (
-    <div className="max-w-5xl mx-auto mt-4 mb-8 px-4">
-      <div className="flex items-center">
-        {steps.map((step, index) => {
-          const isCompleted = index < currentStep;
-          const isCurrent = index === currentStep;
-
+    <nav aria-label="Checkout progress" className="max-w-xl mx-auto mb-7 sm:mb-10">
+      <ol className="flex">
+        {visible.map(([label, path], index) => {
+          const done = index < current;
+          const content = <>
+            <span className={"relative grid size-8 place-items-center rounded-full ring-4 ring-white " +
+              (done ? "bg-indigo-100" : index === current ? "bg-indigo-600 text-white" : "bg-slate-100")}>
+              {done ? <Check size={17} aria-hidden /> : index + 1}
+            </span>
+            {label}
+          </>;
           return (
-            <div key={step} className="flex items-center w-full">
-              {/* Circle */}
-              <div
-                className={`
-                  w-4 h-4 rounded-full border-2 z-10
-                  ${isCompleted ? "bg-black border-black" : ""}
-                  ${isCurrent ? "bg-white border-black" : ""}
-                  ${!isCompleted && !isCurrent ? "bg-gray-300 border-gray-300" : ""}
-                `}
-              ></div>
-
-              {/* Line (except after last step) */}
-              {index !== steps.length - 1 && (
-                <div className="flex-1 h-0.5 bg-gray-300 relative">
-                  <div
-                    className="h-full bg-black transition-all duration-300"
-                    style={{
-                      width:
-                        index < currentStep
-                          ? "100%"
-                          : index === currentStep
-                          ? "0%"
-                          : "0%",
-                    }}
-                  ></div>
-                </div>
-              )}
-
-              {/* Label */}
-              <div className="absolute mt-8 text-xs w-20 text-center -ml-8">
-                <span
-                  className={`${
-                    isCurrent ? "text-black font-semibold" : "text-gray-500"
-                  }`}
-                >
-                  {step}
-                </span>
-              </div>
-            </div>
+            <li key={path} className="relative flex-1 text-center text-xs sm:text-sm font-semibold">
+              {index > 0 && <span className={"absolute w-full right-1/2 top-4 h-px " + (index <= current ? "bg-indigo-400" : "bg-slate-200")} />}
+              {done ? <Link to={path + search} className="relative z-10 flex flex-col items-center gap-2 text-indigo-700 hover:underline">{content}</Link> :
+                <span aria-current={index === current ? "step" : undefined}
+                  className={"relative z-10 flex flex-col items-center gap-2 " + (index === current ? "text-indigo-700" : "text-slate-500")}>{content}</span>}
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+    </nav>
   );
-};
-
-export default CartStepper;
+}
