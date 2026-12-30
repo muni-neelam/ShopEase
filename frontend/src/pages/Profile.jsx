@@ -61,7 +61,7 @@ function Account() {
         <div className="relative mx-auto -mt-12 size-24 rounded-full border-4 border-white bg-indigo-600 text-white grid place-items-center text-3xl font-semibold overflow-hidden">
           {profile.image ? <img src={profile.image} alt="Profile" className="size-full object-cover" /> : profile.name?.[0]?.toUpperCase()}
         </div>
-        <h2 className="font-bold text-lg mt-3 break-words">{profile.name}</h2>
+        <h2 className="font-bold text-lg mt-3 wrap-break-word">{profile.name}</h2>
         <p className="text-slate-600 break-all mt-1">{profile.email}</p>
         {profile.createdAt && <p className="mt-1 text-xs text-slate-500">Member since {date.format(new Date(profile.createdAt))}</p>}
         <label className="inline-flex items-center gap-2 border border-indigo-200 px-4 py-2 text-indigo-700 mt-5 rounded-lg cursor-pointer hover:bg-indigo-50 focus-within:ring-2 font-semibold">
@@ -100,7 +100,7 @@ function OrderCard({ order }) {
               {item.product?.image ? <img src={item.product.image} loading="lazy" alt="" className="size-14 object-contain mix-blend-multiply" /> :
                 <Package className="text-slate-400" />}
             </div>
-            <div className="flex-1 min-w-0 break-words">
+            <div className="flex-1 min-w-0 wrap-break-word">
               {item.product ? <Link className="font-semibold hover:text-indigo-700" to={"/product/" + item.product._id}>{item.product.title}</Link> : "Unavailable product"}
               <p className="text-xs mt-1 text-slate-600 capitalize">{["Qty " + item.qty, item.size, item.color].filter(Boolean).join(" · ")}</p>
             </div>
@@ -112,7 +112,7 @@ function OrderCard({ order }) {
             <span className="flex items-center gap-1 text-indigo-700 font-medium">Details <ChevronDown size={16} className="group-open:rotate-180" /></span>
             <span>Total <strong className="ml-1 text-base">{rupees.format(order.total)}</strong></span>
           </summary>
-          <div className="mt-4 text-slate-600 space-y-2 break-words">
+          <div className="mt-4 text-slate-600 space-y-2 wrap-break-word">
             <p>Order ID · {order._id}</p>
             <p>Payment · {paymentMethod === "COD" ? "Cash on delivery" : paymentMethod === "ONLINE" ? "Online" : paymentMethod} {paymentStatus && " · " + paymentStatus}</p>
             {delivery && <p>Delivery · {delivery}</p>}
