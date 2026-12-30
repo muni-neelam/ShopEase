@@ -7,8 +7,6 @@ import { CartContext } from "../../context/CartContext";
 import { showErrorToast, showSuccessToast } from "../../components/Toaster";
 import ProductFilter from "./ProductFilter";
 import ProductCard from "./ProductCard";
-import ShoppingTools from "./ShoppingTools";
-import { account } from "./shopping";
 import useWishlist from "./useWishlist";
 
 import "./catalog.css";
@@ -173,7 +171,6 @@ export default function Products({ wishlist = false }) {
                 </div>
               </div>
             </div>
-            {!wishlist && <ShoppingTools key={account(user)} user={user}/>}
           </div>
           <div className="flex gap-6">
             {!wishlist && <aside className="hidden lg:block w-56 xl:w-[19%] shrink-0 sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto self-start border-r border-gray-200 pr-6">
