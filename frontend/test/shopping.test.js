@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answer, recommend } from "../src/pages/Products/shopping.js";
 import { descriptor, distance } from "../src/pages/Products/visual.js";
+import { similarity } from "../src/pages/Products/semantic.js";
+
+test("normalized image embeddings rank aligned features above unrelated ones", () => {
+  assert.equal(similarity([1,0],[1,0]),1);
+  assert.ok(similarity([1,0],[0.8,0.6]) > similarity([1,0],[0,1]));
+});
 
 const products = ["Cedar","Rose","Lily","Jasmine","Sofa","Chair"].map((title,i) => ({
   _id: String(i), title, category:i < 4 ? "fragrances" : "furniture",

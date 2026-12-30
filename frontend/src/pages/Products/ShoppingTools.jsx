@@ -4,7 +4,7 @@ import { Camera, Heart, Scale, Sparkles, X } from "lucide-react";
 import api from "../../services/api";
 import urls from "../../../apiUrl.json";
 import { answer, historyFor, money, recommend } from "./shopping";
-import { visualSearch } from "./visual";
+import { semanticSearch } from "./semantic";
 
 const tabs = [["Ask ShopEase", Sparkles], ["For you", Heart], ["Visual search", Camera], ["Compare", Scale]];
 const primary = "bg-indigo-600 text-white font-semibold rounded-lg px-4 py-2 disabled:opacity-50";
@@ -83,12 +83,15 @@ function Photo({products,...controls}) {
     const {signal} = controller.current;
     setResult({note:"Comparing catalog photos…"});
     try {
-      const matches = await visualSearch(file,products,signal);
+      const matches = await semanticSearch(file,products,signal,note => {
+        if (!signal.aborted) setResult({note});
+      });
       if (!signal.aborted) setResult(matches);
     } catch (err) { if (!signal.aborted) setResult({note:err.message}); }
   }
   return <>
     <p>Choose a clear photo of one item. Your image stays on this device.</p>
+    <p className="text-xs text-slate-600">First use downloads the CLIP model (about 90 MB). Wi-Fi recommended.</p>
     <input aria-label="Choose product photo" type="file" accept="image/jpeg,image/png,image/webp"
       className="my-3 max-w-full file:bg-indigo-600 file:text-white file:px-4 file:py-2 file:rounded-lg file:mr-3"
       onChange={e => search(e.target.files[0])}/>
@@ -103,6 +106,9 @@ export default function ShoppingTools({user,selected,toggle}) {
   const [error,setError] = useState(false);
   const [chat,setChat] = useState([]);
   const [input,setInput] = useState("");
+  const [waiting,setWaiting] = useState(false);
+  const request = useRef(null);
+  useEffect(() => () => request.current?.abort(),[]);
   const open = tab !== null;
   useEffect(() => {
     if (!open || products || error) return;
@@ -121,10 +127,26 @@ export default function ShoppingTools({user,selected,toggle}) {
   },[open,products,error]);
   const controls = {selected,toggle};
   const last = chat.at(-1);
-  function ask(text) {
-    if (!text.trim()) return;
-    setChat([...chat.slice(-5),{text,...answer(products,text,last?.state)}]);
+  async function ask(text) {
+    if (waiting || !text.trim()) return;
+    const local = answer(products,text,last?.state);
+    const recent = chat.slice(-5);
+    const controller = new AbortController();
+    request.current = controller;
+    setWaiting(true);
     setInput("");
+    try {
+      const {data} = await api.post(urls.GetProducts + "/assistant", {
+        message:text, history:recent.map(({text,reply}) => ({text,reply}))
+      },{signal:controller.signal,timeout:18000});
+      const hits = data.ids.map(id => products.find(p => p._id === id)).filter(Boolean);
+      setChat([...recent,{text,reply:data.reply,hits,state:local.state,source:"Groq"}]);
+    } catch {
+      if (!controller.signal.aborted)
+        setChat([...recent,{text,...local,source:"Groq unavailable · Local search"}]);
+    } finally {
+      if (!controller.signal.aborted) setWaiting(false);
+    }
   }
   return <section aria-label="Shopping tools" className="mt-4 text-sm">
     <div className="flex flex-wrap gap-2">
@@ -144,17 +166,19 @@ export default function ShoppingTools({user,selected,toggle}) {
         <>
           {chat.length > 1 && <details><summary>Earlier messages</summary>
             {chat.slice(0,-1).map((m,i) => <p key={i}><b>{m.text}</b> · {m.reply}</p>)}</details>}
-          <div aria-live="polite">{last ? <><p className="font-semibold break-words">{last.text}</p><p>{last.reply}</p>
+          <p className="text-xs text-slate-600 mb-2">Chat messages and recent replies are sent to Groq when enabled. Avoid personal details.</p>
+          <div aria-live="polite">{last ? <><p className="font-semibold break-words">{last.text}</p><p className="whitespace-pre-line break-words">{last.reply}</p>
+            <small className="text-slate-600">{last.source}</small>
             <Results items={last.hits} {...controls}/></> : "Tell me what you’re shopping for, then refine by price or rating."}</div>
-          <div className="flex gap-3 flex-wrap my-3 text-indigo-700">
+          {waiting ? <p role="status" className="my-3">Checking the catalog…</p> : <div className="flex gap-3 flex-wrap my-3 text-indigo-700">
             {(last ? ["Under ₹500","Cheapest first","Top rated"] : ["Perfume under ₹150","Show me furniture","Clothing"]).map(q =>
               <button key={q} className="hover:underline" onClick={() => ask(q)}>{q}</button>)}
             {last && <button onClick={() => {setChat([]); setInput("");}}>Start over</button>}
-          </div>
+          </div>}
           <form className="flex gap-2" onSubmit={e => {e.preventDefault();ask(input);}}>
             <input className="flex-1 min-w-0 bg-white border border-indigo-200 rounded-lg px-3 py-2" aria-label="Ask about products"
               placeholder="Ask about products…" maxLength={160} value={input} onChange={e => setInput(e.target.value)}/>
-            <button className={primary} disabled={!input.trim()}>Send</button>
+            <button className={primary} disabled={waiting || !input.trim()}>Send</button>
           </form>
         </>}
     </div>}

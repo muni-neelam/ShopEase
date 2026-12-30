@@ -3,6 +3,7 @@ const auth = require("../middleware/auth");
 const products = require("../controllers/productsController");
 
 router.get("/", products.getAllProducts);
+router.post("/assistant", require("../controllers/assistant"));
 router.get("/saved", auth, products.getAllProducts);
 router.get("/wishlist", auth, products.wishlist);
 router.put("/:id/wishlist", auth, products.save);

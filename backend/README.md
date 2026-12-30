@@ -4,6 +4,19 @@ Express 4 and Mongoose 7 serve the ShopEase REST API. The entry point is [server
 
 [Project setup](../README.md) · [Frontend guide](../frontend/README.md)
 
+## Optional Groq shopping assistant
+
+Create a [Groq API key](https://console.groq.com/keys) and set these variables in `backend/.env`. Restart the API after editing.
+
+```dotenv
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-20b
+```
+
+Keep the key on the server. Use a model supporting strict JSON schemas. The public `POST /api/products/assistant` route accepts a message and up to five previous exchanges. It sends those and up to 100 in-stock catalog entries to Groq. It returns a reply and up to four verified catalog IDs. The storefront falls back to local search on failure or missing configuration.
+
+The route allows 12 requests per minute per IP per process. Configure shared limits and provider spending controls before scaling it. Run `node --test test/assistant.test.js` for offline provider tests.
+
 ## Start the API
 
 Run commands in this guide from `backend/`. Use Node.js 22.12 or newer and a MongoDB replica set or Atlas cluster that supports transactions.
