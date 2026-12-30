@@ -29,6 +29,7 @@ export default function useWishlist() {
     try {
       const { data } = await (saved.includes(id) ? api.delete(url) : api.put(url));
       setSaved(previous => data.saved ? [...previous, id] : previous.filter(value => value !== id));
+      return data;
     } catch {
       showErrorToast("Unable to update wishlist");
     } finally {
