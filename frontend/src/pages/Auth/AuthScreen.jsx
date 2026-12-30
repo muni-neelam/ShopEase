@@ -4,7 +4,8 @@ import { ArrowRight, Check, Circle, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail
 import { AuthContext } from "../../context/AuthContext";
 import { emailRegex } from "../../utils/emailRegex";
 import usePasswordStrength from "../../utils/usePasswordStrength";
-import artwork from "../../assets/shop-carousel.png";
+import signInArt from "../../assets/Signin-banner.jpg";
+import signUpArt from "../../assets/Signup-banner.jpg";
 
 const requirements = [
   ["length", "8+ characters"],
@@ -157,11 +158,11 @@ export default function AuthScreen({ signup = false }) {
             Need help signing in? <Link className="text-indigo-700 font-semibold hover:underline" to="/contact">Contact support</Link>
           </p>}
         </div>
-        <aside className="hidden md:flex flex-col justify-center items-center text-center bg-linear-to-br from-indigo-100 via-violet-50 to-fuchsia-100 px-6 py-6">
-          <div aria-hidden="true" className="w-full aspect-[1.51] max-w-xs mb-3 mix-blend-multiply brightness-[1.125]"
-            style={{ backgroundImage: "url(" + artwork + ")", backgroundSize: "200% 201%", backgroundPosition: signup ? "0% 100%" : "0% 0%" }} />
+        <aside className="hidden md:flex flex-col items-center text-center bg-[#eee3fc] pb-6">
+          <img src={signup ? signUpArt : signInArt} alt="" loading="lazy"
+            width="1254" height="1254" className="w-full h-0 flex-1 object-contain mb-3 [mask-image:linear-gradient(transparent,black_5%,black_96%,transparent)]" />
           <h2 className="font-bold text-xl tracking-tight">{signup ? "A wishlist that goes with you" : "Your shopping, in one place"}</h2>
-          <p className="text-slate-600 mt-1 max-w-xs leading-5">{signup ? "Save products as you browse and find them again on any device." : "Revisit your favourites, check your cart and follow your latest orders."}</p>
+          <p className="text-slate-600 mt-1 max-w-xs px-4 leading-5">{signup ? "Save products as you browse and find them again on any device." : "Revisit your favourites, check your cart and follow your latest orders."}</p>
         </aside>
       </div>
     </main>
