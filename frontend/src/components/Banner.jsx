@@ -61,7 +61,7 @@ export default function Banner() {
     const timer = setInterval(() => {
       if (!document.hidden)
         setIndex((previous) => (previous + 1) % slides.length);
-    }, 4000);
+    }, 3000);
     return () => clearInterval(timer);
   }, [playing, hover]);
 
