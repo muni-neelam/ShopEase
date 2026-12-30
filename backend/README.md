@@ -116,6 +116,7 @@ Paths below are relative to `http://localhost:5000/api`. Use JSON unless noted. 
 | POST | `/auth/reset-password` | Submit `token` and the new `password` |
 | GET | `/products` | Search and paginate the catalog |
 | GET | `/products/:id`, `/products/:id/related` | Product details or up to 48 in-stock recommendation candidates |
+| GET | `/products/:id/together` | Up to 12 product IDs frequently purchased with this item by distinct customers |
 | GET | `/products/:id/reviews` | Five reviews per page, newest updates first |
 | POST | `/contact/sendmessage` | Send `name`, `email` and `message` to support |
 

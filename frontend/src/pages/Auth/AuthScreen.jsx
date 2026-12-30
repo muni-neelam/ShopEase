@@ -76,7 +76,8 @@ export default function AuthScreen({ signup = false }) {
   const guide = usePasswordStrength(form.password);
   const mismatch = form.confirmPassword && form.confirmPassword !== form.password;
   const from = ["/admin", "/wishlist", "/profile", "/cart", "/cart/address", "/cart/payment", "/cart/review"]
-    .includes(state?.from?.pathname) ? state.from : null;
+    .includes(state?.from?.pathname) || /^\/product\/[a-f0-9]{24}$/i.test(state?.from?.pathname)
+    ? state.from : null;
 
   function change(event) {
     const { name, value } = event.target;

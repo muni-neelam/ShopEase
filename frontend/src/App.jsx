@@ -8,6 +8,7 @@ import AccountLink from "./pages/Auth/AccountLink";
 import Admin from "./pages/Admin";
 import Products from "./pages/Products/Products";
 import Navbar from "./components/Navbar";
+import ShoppingAssistant from "./components/ShoppingAssistant";
 import ProtectedRoute from "./utils/ProtectedRoute";
 import Cart from "./pages/Cart/Cart";
 import Footer from "./components/Footer";
@@ -149,6 +150,7 @@ function App() {
             />
           </Routes>
           <Footer />
+          <ShoppingAssistant />
         </BrowserRouter>
       </CartProvider>
     </AuthProvider>

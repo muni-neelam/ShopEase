@@ -7,16 +7,21 @@ export function historyFor(user, id) {
   const key = "shopease.views." + account(user);
   try {
     const ids = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(ids)) return [];
     if (id === null) localStorage.removeItem(key);
     else if (id) localStorage.setItem(key, JSON.stringify([id, ...ids.filter(x => x !== id)].slice(0, 20)));
     return id === null ? [] : ids;
   } catch { return []; }
 }
 
-export function recommend(products, views, orders) {
-  const bought = new Set(orders.filter(o => !["Cancelled", "Awaiting payment"].includes(o.status)
+function purchases(orders) {
+  return new Set(orders.filter(o => !["Cancelled", "Awaiting payment"].includes(o.status)
     && o.paymentStatus !== "Cancelled")
     .flatMap(o => o.items.map(i => i.product?._id || i.product)));
+}
+
+export function recommend(products, views, orders) {
+  const bought = purchases(orders);
   const index = indexCatalog(products);
   const scores = new Map();
   for (const seed of products) {
@@ -29,6 +34,22 @@ export function recommend(products, views, orders) {
     });
   }
   return [...scores.keys()].sort((a,b) => scores.get(b) - scores.get(a));
+}
+
+export function collections(products, views, orders, saved, together) {
+  const byId = new Map(products.map(p => [p._id,p]));
+  const bought = purchases(orders);
+  const available = p => p?.stock > 0 && !bought.has(p._id);
+  const recent = views.map(id=>byId.get(id)).filter(Boolean);
+  const picks = recommend(products,views,orders);
+  const inspired = recommend(products,saved,[]).filter(available);
+  const pairs = together.map(id=>byId.get(id)).filter(available);
+  return [
+    ["Recommended for you",picks,"Based on your browsing and order history."],
+    ["Recently viewed",recent,"Pick up where you left off."],
+    ["Inspired by your wishlist",inspired,"Similar to items you saved."],
+    ["Frequently bought together",pairs,"Often ordered with " + recent[0]?.title + "."]
+  ].filter(([,items])=>items.length);
 }
 
 const aliases = { perfume: "fragrances", perfumes: "fragrances", fragrance: "fragrances",

@@ -1,11 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { answer, recommend } from "../src/pages/Products/shopping.js";
+import { answer, collections, recommend } from "../src/pages/Products/shopping.js";
 
 const products = ["Cedar","Rose","Lily","Jasmine","Sofa","Chair"].map((title,i) => ({
   _id: String(i), title, category:i < 4 ? "fragrances" : "furniture",
   price:[120,90,150,10,25,60][i], stock:i === 3 ? 0 : 1, rating:i === 0 ? 5 : 4
 }));
+
+test("homepage uses real signals and filters unavailable or purchased suggestions", () => {
+  assert.deepEqual(collections(products,[],[],[],[]),[]);
+  const groups = collections(products,["2","0"],[{status:"Delivered",items:[{product:"4"}]}],["1"],["3","4","5"]);
+  const byName = Object.fromEntries(groups.map(([title,items])=>[title,items.map(p=>p._id)]));
+  assert.deepEqual(byName["Recently viewed"],["2","0"]);
+  assert.deepEqual(byName["Frequently bought together"],["5"]);
+  assert.ok(byName["Inspired by your wishlist"].includes("0"));
+  assert.ok(!byName["Recommended for you"].includes("4"));
+});
 
 test("assistant preserves budget and category across refinements", () => {
   const start = answer(products,"Can you recommend perfumes?");

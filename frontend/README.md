@@ -6,7 +6,9 @@ The storefront uses React 19, React Router, Tailwind CSS 4 and Axios. Vite runs 
 
 ## AI shopping tools
 
-On Products, Ask ShopEase uses the [backend Groq integration](../backend/README.md#optional-groq-shopping-assistant). Replies identify the active provider. No frontend key is needed.
+The floating **Ask ShopEase** button opens a shopping conversation on the storefront. The [Groq integration](../backend/README.md#optional-groq-shopping-assistant) runs on the server. Local search takes over if Groq is unavailable. The last six exchanges are stored per account in the current browser tab. Use Clear chat to remove them. Signed-in users can add simple products directly. Products with options open their detail page.
+
+The homepage shows collections when it has browsing, order or wishlist signals. Recent views are stored locally per account and can be cleared from Home or Products. Frequently bought together requires the most recently viewed item and another item to appear together in qualifying orders from at least two different shoppers.
 
 ## Start the storefront
 

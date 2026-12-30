@@ -10,6 +10,8 @@ import { CartContext } from "../context/CartContext";
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import useWishlist from "./Products/useWishlist";
+import useCatalog from "./Products/useCatalog";
+import { account, collections, historyFor } from "./Products/shopping";
 import "./home.css";
 
 const categories = [
@@ -163,6 +165,53 @@ function Shelf({ query, wishlist, compact = false }) {
   );
 }
 
+function PersonalShelf({wishlist}) {
+  const {user,saved} = wishlist;
+  const [views,setViews] = useState(()=>historyFor(user));
+  const [orders,setOrders] = useState([]);
+  const [pairs,setPairs] = useState([]);
+  const [active,setActive] = useState("");
+  const {products} = useCatalog(Boolean(views.length || orders.length || saved.length));
+  const seed = views[0];
+  useEffect(()=>{
+    if (!user) return;
+    const controller = new AbortController();
+    api.get(apiUrl.GetOrders,{signal:controller.signal})
+      .then(({data})=>setOrders(data))
+      .catch(()=>{ /* Browsing and wishlist suggestions remain available. */ });
+    return ()=>controller.abort();
+  },[user]);
+  useEffect(()=>{
+    if (!seed) return;
+    const controller = new AbortController();
+    api.get(apiUrl.GetProducts + "/" + encodeURIComponent(seed) + "/together",{signal:controller.signal})
+      .then(({data})=>setPairs(data))
+      .catch(()=>{ /* Omit unavailable pairings. */ });
+    return ()=>controller.abort();
+  },[seed]);
+  if (!products) return null;
+  const groups = collections(products,views,orders,saved,seed ? pairs : []);
+  if (!groups.length) return null;
+  const [label,items,caption] = groups.find(([name])=>name===active) || groups[0];
+  return <section aria-label="Personalized collections" className="rounded-3xl bg-linear-to-br from-indigo-50 to-purple-50 p-3 sm:p-5">
+    <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{user?.name ? "For " + user.name.split(" ")[0] : "For you"}</h2>
+        <p className="text-slate-600 mt-1" aria-live="polite">{caption}</p>
+      </div>
+      {views.length > 0 && <button className="text-xs text-indigo-700 hover:underline"
+        onClick={()=>{setViews(historyFor(user,null));setActive("");}}>Clear browsing history</button>}
+    </div>
+    <div className="flex flex-wrap gap-2 mb-4">
+      {groups.map(([name])=><button key={name} aria-pressed={name===label} onClick={()=>setActive(name)}
+        className="rounded-full px-3 py-2 bg-white text-xs font-semibold aria-pressed:bg-indigo-600 aria-pressed:text-white">{name}</button>)}
+    </div>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      {items.slice(0,4).map(product=><HomeCard key={product._id} product={product} wishlist={wishlist}/>)}
+    </div>
+  </section>;
+}
+
 export default function Home() {
   const wishlist = useWishlist();
   const [tab, setTab] = useState(0);
@@ -187,6 +236,7 @@ export default function Home() {
           </div>
         </div>
         <CategoryLinks />
+        <PersonalShelf key={account(wishlist.user)} wishlist={wishlist}/>
         <section>
           <div className="flex flex-wrap gap-4 justify-between items-center mb-4">
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Featured products</h2>

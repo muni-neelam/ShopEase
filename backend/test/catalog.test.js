@@ -100,6 +100,16 @@ test("catalog and buying options", async t => {
     assert.equal(updated.items[0].qty, 2);
   });
 
+  await t.test("pairings require confirmed purchases by different customers", async () => {
+    const other = await Product.findOne({title:"Silk shirt"});
+    const pair = {items:[{product:shirt.id},{product:other.id}],status:"Delivered",paymentStatus:"Paid"};
+    const path = "/products/" + shirt.id + "/together";
+    await Order.create([{...pair,user:a.id},{...pair,user:a.id},{...pair,user:b.id,status:"Cancelled"}]);
+    assert.deepEqual(await request(path),[]);
+    await Order.create({...pair,user:b.id});
+    assert.deepEqual(await request(path),[other.id]);
+  });
+
   await t.test("Buy Now orders only the selected variant and preserves the cart", async () => {
     const { buy } = await request("/cart/buy", "POST", { productId: shirt.id, size: "L", color: "white" });
     await request("/order/review?buy=" + buy, "GET", undefined, b, 409);
