@@ -1,71 +1,67 @@
-const Cart = require('../models/cartModel');
-const Product = require('../models/productModel');
+const Cart = require("../models/cartModel");
+const InstantCart = require("../models/instantCart");
+const Product = require("../models/productModel");
+const { validOptions } = require("../pricing");
+const { isObjectIdOrHexString } = require("mongoose");
 
-// Get cart for current user
-exports.getCart = async (req, res) => {
-  const userId = req.user.id;
-  try {
-    let cart = await Cart.findOne({ user: userId }).populate('items.product');
-    if (!cart) cart = { user: userId, items: [] };
-    res.json(cart);
-  } catch (error) {
-    res.status(500).json({ message: 'Internal server error' });
-  }
-};
-
-// Add or update an item in the cart
-exports.addToCart = async (req, res) => {
-  const userId = req.user.id;
-  const { productId, qty = 1 } = req.body;
-  if (!Number.isSafeInteger(qty) || qty < 1) return res.status(400).json({ message: 'Invalid quantity' });
-
-  try {
-    const product = await Product.findById(productId);
-    if (!product) return res.status(404).json({ message: 'Product not found' });
-
-    let cart = await Cart.findOne({ user: userId });
-    if (!(product.stock >= qty)) return res.status(409).json({ message: 'Insufficient stock' });
-    if (!cart) cart = new Cart({ user: userId, items: [] });
-
-    const index = cart.items.findIndex(i => i.product.toString() === productId);
-
-    if (index > -1) {
-      cart.items[index].qty = qty;
-    } else {
-      cart.items.push({ product: productId, qty });
+function action(fn) {
+  return async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (error) {
+      if (error.name === "VersionError" || error.code === 11000)
+        return res.status(409).json({ message: "Cart changed. Refresh and retry." });
+      res.status(500).json({ message: "Unable to update cart" });
     }
+  };
+}
 
-    if (cart.pendingOrder) return res.status(409).json({ message: 'Payment in progress' });
+exports.getCart = action(async (req, res) => {
+  const user = req.user.id;
+  const cart = await Cart.findOne({ user }).populate("items.product");
+  res.json(cart || { user, items: [] });
+});
+
+function update(instant) {
+  return action(async (req, res) => {
+    const user = req.user.id;
+    const { productId, qty = 1, size, color, itemId } = req.body;
+    if (!isObjectIdOrHexString(productId) || !Number.isSafeInteger(qty) || qty < 1)
+      return res.status(400).json({ message: "Invalid product or quantity" });
+    const product = await Product.findById(productId);
+    if (!product) return res.status(404).json({ message: "Product unavailable" });
+    if (!validOptions(product, { size, color }))
+      return res.status(400).json({ message: "Choose available product options" });
+
+    const Model = instant ? InstantCart : Cart;
+    const cart = await Model.findOne({ user }) || new Model({ user });
+    if (cart.pendingOrder)
+      return res.status(409).json({ message: "Payment in progress", orderId: cart.pendingOrder });
+    if (instant) cart.items = [];
+    const line = cart.items.find(i => i.product.equals(product._id) && i.size === size && i.color === color);
+    if (itemId && line?.id !== itemId)
+      return res.status(409).json({ message: "Item changed. Refresh your cart." });
+    if (line) line.qty = itemId ? qty : line.qty + qty;
+    else cart.items.push({ product: product._id, qty, size, color });
+    const count = cart.items.reduce((n, i) => n + (i.product.equals(product._id) ? i.qty : 0), 0);
+    if (count > product.stock) return res.status(409).json({ message: "Insufficient stock" });
     cart.coupon = undefined;
     await cart.save();
-    await cart.populate('items.product');
+    if (instant) return res.json({ buy: cart.id });
+    res.json(await cart.populate("items.product"));
+  });
+}
 
-    res.json(cart);
+exports.addToCart = update(false);
+exports.buyNow = update(true);
 
-  } catch (error) {
-    res.status(500).json({ message: 'Internal server error' });
-  }
-};
-
-// Remove item from cart
-exports.removeFromCart = async (req, res) => {
-  const userId = req.user.id;
-  const { productId } = req.body;
-
-  try {
-    let cart = await Cart.findOne({ user: userId });
-    if (!cart) return res.status(400).json({ message: 'Cart empty' });
-
-    cart.items = cart.items.filter(i => i.product.toString() !== productId);
-
-    if (cart.pendingOrder) return res.status(409).json({ message: 'Payment in progress' });
-    cart.coupon = undefined;
-    await cart.save();
-    await cart.populate('items.product');
-
-    res.json(cart);
-
-  } catch (error) {
-    res.status(500).json({ message: 'Internal server error' });
-  }
-};
+exports.removeFromCart = action(async (req, res) => {
+  const cart = await Cart.findOne({ user: req.user.id });
+  if (!cart || cart.pendingOrder) return res.status(409).json({ message: "Cart unavailable" });
+  const item = cart.items.id(req.body.itemId);
+  if (!item) return res.status(404).json({ message: "Item unavailable" });
+  item.deleteOne();
+  cart.coupon = undefined;
+  await cart.save();
+  res.json(await cart.populate("items.product"));
+});

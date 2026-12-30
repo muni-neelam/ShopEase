@@ -55,6 +55,7 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
+            <Route path="/wishlist" element={<ProtectedRoute><Products key="wishlist" wishlist /></ProtectedRoute>} />
             <Route path="/signin" element={<Signin />} />
             <Route path="/signup" element={<Signup />} />
             <Route

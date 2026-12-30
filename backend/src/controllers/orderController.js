@@ -1,4 +1,5 @@
 const Order = require("../models/orderModel");
+const InstantCart = require("../models/instantCart");
 const Cart = require("../models/cartModel");
 const Address = require("../models/addressModel");
 
@@ -20,8 +21,10 @@ function endpoint(action) {
   };
 }
 
-async function loadCart(user, session = null) {
-  const cart = await Cart.findOne({ user }).session(session).populate("items.product");
+async function loadCart(user, session = null, buy) {
+  if (buy && (typeof buy !== "string" || !mongoose.isObjectIdOrHexString(buy))) throw new CheckoutError("Invalid checkout");
+  const Model = buy ? InstantCart : Cart;
+  const cart = await Model.findOne(buy ? { user, _id: buy } : { user }).session(session).populate("items.product");
   if (!cart?.items.length) throw new CheckoutError("Cart is empty");
   if (cart.pendingOrder) throw new CheckoutError("Payment already in progress");
   return cart;
@@ -44,13 +47,13 @@ exports.applyCoupon = endpoint(async req => {
 });
 
 exports.review = endpoint(async req => {
-  const cart = await loadCart(req.user.id);
+  const cart = await loadCart(req.user.id, null, req.query.buy);
   const totals = await price(cart);
   return { ...totals, items: cart.items, revision: cart.updatedAt.toISOString() };
 });
 
 async function reserve(user, body, session) {
-  const cart = await loadCart(user, session);
+  const cart = await loadCart(user, session, body.buy);
   const totals = await price(cart, session);
   if (body.revision !== cart.updatedAt.toISOString() || body.expectedTotal !== totals.total)
     throw new CheckoutError("Cart or pricing changed. Refresh your review.");
@@ -72,7 +75,7 @@ async function reserve(user, body, session) {
   }
   const online = body.paymentMethod === "ONLINE";
   const order = new Order({
-    ...totals, user, address, paymentMethod: body.paymentMethod,
+    ...totals, user, address, instant: Boolean(body.buy), paymentMethod: body.paymentMethod,
     status: online ? "Awaiting payment" : "Pending",
     paymentStatus: online ? "Awaiting" : "Due",
   });
@@ -81,7 +84,7 @@ async function reserve(user, body, session) {
     cart.pendingOrder = order._id;
     await cart.save({ session });
   } else {
-    await Cart.deleteOne({ _id: cart._id }, { session });
+    await cart.constructor.deleteOne({ _id: cart._id }, { session });
   }
   return order;
 }
@@ -97,8 +100,9 @@ async function settle(id, outcome, unpublished = false) {
       $unset: { checkoutUrl: "" },
     }, { session });
     if (!order) return;
+    const Model = order.instant ? InstantCart : Cart;
     if (paid) {
-      await Cart.deleteOne({ pendingOrder: id }, { session });
+      await Model.deleteOne({ pendingOrder: id }, { session });
       return;
     }
     for (const item of order.items) {
@@ -107,7 +111,7 @@ async function settle(id, outcome, unpublished = false) {
     if (order.coupon) {
       await User.updateOne({ _id: order.user }, { $pull: { usedCoupons: order.coupon } }, { session });
     }
-    await Cart.updateOne({ pendingOrder: id }, {
+    await Model.updateOne({ pendingOrder: id }, {
       $unset: { pendingOrder: "" }, $inc: { __v: 1 },
     }, { session });
   });

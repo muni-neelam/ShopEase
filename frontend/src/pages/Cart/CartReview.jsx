@@ -14,6 +14,7 @@ const CartReview = () => {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(null);
   const { fetchCartCount } = useContext(CartContext);
+  const buy = new URLSearchParams(window.location.search).get("buy");
   const orderId = new URLSearchParams(window.location.search).get("order");
 
   useEffect(() => {
@@ -29,7 +30,7 @@ const CartReview = () => {
           return;
         }
         const [summary, delivery, preference] = await Promise.all([
-          api.get(apiUrl.ReviewOrder), api.get(apiUrl.GetUserAddress), api.get(apiUrl.GetPaymentMethod),
+          api.get(apiUrl.ReviewOrder, { params: { buy } }), api.get(apiUrl.GetUserAddress), api.get(apiUrl.GetPaymentMethod),
         ]);
         if (!delivery.data) throw new Error("Delivery address required");
         if (active) setReview({ ...summary.data, address: delivery.data, payment: preference.data.method });
@@ -39,7 +40,7 @@ const CartReview = () => {
     }
     load();
     return () => { active = false; clearTimeout(timer); };
-  }, [orderId]);
+  }, [orderId, buy]);
 
   const paid = pending?.paymentStatus === "Paid";
   useEffect(() => {
@@ -67,7 +68,7 @@ const CartReview = () => {
     setBusy(true);
     try {
       const { data } = await api.post(apiUrl.PlaceOrder, {
-        paymentMethod: payment, revision, expectedTotal: total,
+        buy, paymentMethod: payment, revision, expectedTotal: total,
       });
       if (data.checkoutUrl) {
         window.location.assign(data.checkoutUrl);
@@ -93,8 +94,8 @@ const CartReview = () => {
           <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
 
           {cart.map((item) => (
-            <div key={item.product._id} className="flex justify-between border-b py-3">
-              <p>{item.product.title} × {item.qty}</p>
+            <div key={item._id} className="flex justify-between border-b py-3">
+              <p>{item.product.title} {[item.size, item.color].filter(Boolean).join(" · ")} × {item.qty}</p>
               <span>₹{(item.product.price * item.qty).toFixed(2)}</span>
             </div>
           ))}

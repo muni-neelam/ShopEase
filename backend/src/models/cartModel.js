@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 
 const cartItemSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+  size: String,
+  color: String,
   qty: { type: Number, default: 1 },
 });
 

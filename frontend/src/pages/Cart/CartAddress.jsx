@@ -34,7 +34,7 @@ const CartAddress = () => {
         street: addr.street || "",
         phone: addr.phone || "",
       });
-    } catch (err) {
+    } catch {
       console.log("No saved address");
     } finally {
       setLoading(false);
@@ -73,7 +73,7 @@ const CartAddress = () => {
       console.log("response...", res);
       setLoading(false);
       showSuccessToast("Address saved");
-      navigate("/cart/payment");
+      navigate("/cart/payment" + window.location.search);
     } catch {
       showErrorToast("Failed to save address");
     } finally {

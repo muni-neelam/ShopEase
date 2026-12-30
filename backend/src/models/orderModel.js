@@ -13,6 +13,8 @@ const orderSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "Product"
       },
+      size: String,
+      color: String,
       qty: Number,
       price: Number
     }
@@ -33,6 +35,7 @@ const orderSchema = new mongoose.Schema({
     default: "COD"
   },
 
+  instant: Boolean,
   coupon: String,
   linkId: String,
   checkoutUrl: { type: String, select: false },

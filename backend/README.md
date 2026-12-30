@@ -37,3 +37,33 @@ payment documents. Review backups and logs separately for historical exposure.
 Run npm ci then npm test from backend. The first run downloads MongoDB for a
 temporary local replica set. The tests simulate gateway responses and never use
 the configured ShopEase database.
+
+## Catalog and shopping
+
+Deploy the frontend and API together. GET /api/products now returns an object
+with items, total, page, pages, categories and maxPrice. The default page size
+is 12 and the maximum is 48. Use q, min, max, repeated category parameters,
+page, limit and sort (featured, low, high, az or za). Search uses MongoDB's
+weighted text index. Ensure Mongoose can create indexes when the API starts.
+
+    GET /api/products?q=shirt%20under%202000&category=clothing&page=1&limit=12
+
+Authenticated customers can PUT or DELETE /api/products/:id/wishlist.
+GET /api/products/saved supports the same query parameters as the catalog.
+GET /api/products/:id/reviews returns five public reviews per page, including
+display names. Authenticated PUT accepts rating (1–5) and comment (1–1000
+characters) and replaces the current customer's previous review. Purchase
+history is not required.
+
+Set sizes and colors as arrays of strings on a product. Omitted clothing
+options default to S, M, L and white, lightblue, black. Other categories
+default to no options. Explicit empty arrays disable the corresponding
+selector. Variants share the product stock. Customers with old clothing
+cart lines missing options must remove and re-add those items.
+
+POST /api/cart/add adds quantity for matching productId, size and color.
+Include itemId for an absolute quantity change. POST /api/cart/remove takes
+itemId. POST /api/cart/buy starts a separate single-item checkout and returns
+buy. Pass buy to GET /api/order/review as a query parameter and to POST
+/api/order/place-order in the JSON body. A customer has one Buy Now cart
+alongside their regular cart.

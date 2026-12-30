@@ -1,17 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import useWishlist from "./Products/useWishlist";
+import { showErrorToast } from "../components/Toaster";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import Banner from "../components/Banner";
 
 const Home = () => {
+  const { saved, busy, toggle, user } = useWishlist();
   const [featured, setFeatured] = useState([]);
 
   useEffect(() => {
     const fetchFeatured = async () => {
       try {
-        const res = await api.get(apiUrl.GetProducts);
-        setFeatured(res.data.slice(19, 23));
+        const res = await api.get(apiUrl.GetProducts, { params: { limit: 8 } });
+        setFeatured(res.data.items);
       } catch (err) {
         console.log(err);
       }
@@ -211,10 +214,10 @@ const Home = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {featured.map((item) => (
+            {featured.slice(0, 4).map((item) => (
               <div
                 key={item._id}
-                className="group bg-white rounded-2xl border border-slate-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                className="group relative bg-white rounded-2xl border border-slate-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
               >
                 {/* Product Image */}
                 <Link
@@ -233,13 +236,13 @@ const Home = () => {
                     Featured
                   </span>
 
-                  <button
-                    type="button"
-                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-slate-500 hover:text-red-500 transition"
-                  >
-                    ♡
-                  </button>
                 </Link>
+                <button type="button" disabled={busy} onClick={() => toggle(item._id)}
+                  aria-label={saved.includes(item._id) ? "Remove from wishlist" : "Save to wishlist"}
+                  aria-pressed={saved.includes(item._id)}
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white shadow-md text-xl text-rose-600">
+                  {saved.includes(item._id) ? "♥" : "♡"}
+                </button>
 
                 {/* Product Details */}
                 <div className="px-5 pb-5">
@@ -257,9 +260,7 @@ const Home = () => {
                         ₹{item.price}
                       </span>
 
-                      <span className="ml-2 text-xs text-slate-400 line-through">
-                        ₹{(item.price * 1.15).toFixed(0)}
-                      </span>
+
                     </div>
 
                     <Link
@@ -271,10 +272,7 @@ const Home = () => {
                   </div>
 
                   <div className="flex items-center gap-1 mt-3 text-xs text-slate-500">
-                    <span className="text-yellow-500">★</span>
-                    <span>4.5</span>
-                    <span>•</span>
-                    <span>120 reviews</span>
+                    {item.reviewCount ? "★ " + item.rating.toFixed(1) + " · " + item.reviewCount + " reviews" : "No reviews yet"}
                   </div>
                 </div>
               </div>
@@ -329,8 +327,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ================= FLASH SALE ================= */}
-      <FlashSale featured={featured} />
+      <QuickBuy featured={featured.slice(4)} user={user} />
 
       {/* ================= TRUST SECTION ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -394,82 +391,30 @@ const Home = () => {
    FLASH SALE
 ========================================================= */
 
-const FlashSale = ({ featured }) => {
-  const [timeLeft, setTimeLeft] = useState({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+const QuickBuy = ({ featured, user }) => {
+  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    const endTime = new Date();
-    endTime.setHours(endTime.getHours() + 5);
+  async function buy(item) {
+    if (item.sizes.length || item.colors.length) return navigate("/product/" + item._id);
+    if (!user) return navigate("/signin");
+    setPending(true);
+    try {
+      const { data } = await api.post(apiUrl.BuyNow, { productId: item._id });
+      navigate("/cart/address?buy=" + data.buy);
+    } catch (err) {
+      if (err.response?.data?.orderId) return navigate("/cart/review?order=" + err.response.data.orderId);
+      showErrorToast(err.response?.data?.message || "Unable to start checkout");
+    } finally {
+      setPending(false);
+    }
+  }
 
-    const interval = setInterval(() => {
-      const now = new Date();
-      const diff = endTime - now;
-
-      if (diff <= 0) {
-        clearInterval(interval);
-        return;
-      }
-
-      setTimeLeft({
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((diff / (1000 * 60)) % 60),
-        seconds: Math.floor((diff / 1000) % 60),
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
+  if (!featured.length) return null;
   return (
     <section className="mt-14 bg-linear-to-b from-red-50 to-white border-y border-red-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 mb-8">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">🔥</span>
-
-              <h2 className="text-2xl md:text-3xl font-bold text-slate-900">
-                Flash Sale
-              </h2>
-            </div>
-
-            <p className="text-sm text-slate-500 mt-1">
-              Grab these deals before they're gone!
-            </p>
-          </div>
-
-          {/* Timer */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-red-600">
-              Ends In:
-            </span>
-
-            <div className="flex items-center gap-1">
-              <span className="bg-white border border-red-100 shadow-sm rounded-lg px-3 py-2 text-red-600 font-bold">
-                {String(timeLeft.hours).padStart(2, "0")}
-              </span>
-
-              <span className="font-bold text-red-500">:</span>
-
-              <span className="bg-white border border-red-100 shadow-sm rounded-lg px-3 py-2 text-red-600 font-bold">
-                {String(timeLeft.minutes).padStart(2, "0")}
-              </span>
-
-              <span className="font-bold text-red-500">:</span>
-
-              <span className="bg-white border border-red-100 shadow-sm rounded-lg px-3 py-2 text-red-600 font-bold">
-                {String(timeLeft.seconds).padStart(2, "0")}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Products */}
+        <h2 className="text-2xl md:text-3xl font-bold text-slate-900 mb-8">More to explore</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {featured.map((item) => (
             <div
@@ -478,9 +423,7 @@ const FlashSale = ({ featured }) => {
             >
               {/* Image */}
               <div className="relative h-52 p-5 flex items-center justify-center">
-                <span className="absolute top-3 left-3 z-10 bg-red-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-md">
-                  20% OFF
-                </span>
+
 
                 <img
                   src={item.image}
@@ -496,61 +439,30 @@ const FlashSale = ({ featured }) => {
                 </h3>
 
                 <div className="flex items-center gap-1 mt-2 text-xs text-slate-500">
-                  <span className="text-yellow-500">★</span>
-                  <span>4.5</span>
-                  <span>•</span>
-                  <span>120 reviews</span>
+                  {item.reviewCount ? "★ " + item.rating.toFixed(1) + " · " + item.reviewCount + " reviews" : "No reviews yet"}
                 </div>
 
                 <div className="flex items-center justify-between mt-4">
                   <div>
                     <span className="text-lg font-bold text-red-600">
-                      ₹{(item.price * 0.8).toFixed(0)}
-                    </span>
-
-                    <span className="ml-2 text-xs text-slate-400 line-through">
                       ₹{item.price}
                     </span>
+
+
                   </div>
                 </div>
 
                 <button
                   type="button"
+                  onClick={() => buy(item)} disabled={pending || !item.stock}
                   className="mt-4 w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-lg font-medium transition shadow-sm hover:shadow-md"
                 >
-                  Buy Now
+                  {!item.stock ? "Out of stock" : item.sizes.length || item.colors.length ? "Choose options" : "Buy Now"}
                 </button>
               </div>
             </div>
           ))}
 
-          {/* Extra Offer Card */}
-          <div className="rounded-2xl bg-linear-to-br from-pink-50 to-red-50 border border-red-100 p-6 flex flex-col justify-center">
-            <span className="text-red-500 text-sm font-semibold">
-              Limited Time Offer
-            </span>
-
-            <h3 className="text-2xl font-bold text-slate-900 mt-2">
-              Extra 10% OFF
-            </h3>
-
-            <p className="text-sm text-slate-500 mt-2">
-              Get an additional discount on prepaid orders.
-            </p>
-
-            <div className="mt-5">
-              <span className="inline-block bg-white border border-red-200 rounded-lg px-3 py-2 text-sm font-semibold text-red-600">
-                PREPAID10
-              </span>
-            </div>
-
-            <Link
-              to="/products"
-              className="mt-5 text-sm font-semibold text-red-600 hover:text-red-700"
-            >
-              Explore Deals →
-            </Link>
-          </div>
         </div>
       </div>
     </section>

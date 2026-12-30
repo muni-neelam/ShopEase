@@ -18,7 +18,7 @@ async function call(fn, id, body = {}, params = {}) {
     status(code) { this.code = code; return this; },
     json(data) { this.data = JSON.parse(JSON.stringify(data)); },
   };
-  await fn({ user: { id }, body, params }, res);
+  await fn({ user: { id }, body, params, query: {} }, res);
   return res;
 }
 

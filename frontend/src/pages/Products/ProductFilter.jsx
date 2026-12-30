@@ -15,22 +15,12 @@ const ProductFilter = ({
     maxPrice,
     setMinPrice,
     setMaxPrice,
-    products,
-    setSelectedCategories,
-    filteredProducts,
+    ceiling,
+    total,
+    clearFilters,
     sortBy,
     setSortBy,
 }) => {
-    const clearFilters = () => {
-        setSelectedCategories([]);
-
-        const prices = products.map((p) => p.price);
-
-        setMinPrice(Math.min(...prices));
-        setMaxPrice(Math.max(...prices));
-        setSortBy("featured");
-    };
-
     return (
         // <aside className="lg:w-80 w-full lg:sticky lg:top-24 h-fit">
         <aside className="w-full h-full overflow-y-auto pr-2"
@@ -65,7 +55,7 @@ const ProductFilter = ({
                     </p>
 
                     <h3 className="text-2xl font-bold text-indigo-600">
-                        {filteredProducts.length}
+                        {total}
                     </h3>
 
                     <p className="text-sm text-gray-500">
@@ -143,18 +133,18 @@ const ProductFilter = ({
 
                         <input
                             type="number"
-                            value={minPrice}
+                            aria-label="Minimum price" min="0" placeholder="Min" value={minPrice}
                             onChange={(e) =>
-                                setMinPrice(Number(e.target.value))
+                                setMinPrice(e.target.value)
                             }
                             className="w-full border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
 
                         <input
                             type="number"
-                            value={maxPrice}
+                            aria-label="Maximum price" min="0" placeholder="Max" value={maxPrice}
                             onChange={(e) =>
-                                setMaxPrice(Number(e.target.value))
+                                setMaxPrice(e.target.value)
                             }
                             className="w-full border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
@@ -164,10 +154,11 @@ const ProductFilter = ({
                     <input
                         type="range"
                         min={0}
-                        max={60000}
-                        value={maxPrice}
+                        aria-label="Maximum price slider"
+                        max={ceiling}
+                        value={maxPrice === "" ? ceiling : maxPrice}
                         onChange={(e) =>
-                            setMaxPrice(Number(e.target.value))
+                            setMaxPrice(e.target.value)
                         }
                         className="w-full mt-5 accent-indigo-600"
                     />

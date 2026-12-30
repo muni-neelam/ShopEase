@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
-import { ShoppingCart } from "lucide-react";
+import { Heart, ShoppingCart } from "lucide-react";
 import { CartContext } from "../context/CartContext";
 
 const Navbar = () => {
@@ -48,6 +48,7 @@ const Navbar = () => {
             Contact
           </Link>
 
+          {user && <Link to="/wishlist" aria-label="Wishlist" className="hover:text-indigo-600"><Heart size={22} /></Link>}
           {/* Cart Button */}
           <Link
             to="/cart"
@@ -139,6 +140,7 @@ const Navbar = () => {
           >
             Products
           </Link>
+          {user && <Link to="/wishlist" onClick={handleClose} className="block hover:text-indigo-600">Wishlist</Link>}
           <Link
             to="/about"
             onClick={handleClose}

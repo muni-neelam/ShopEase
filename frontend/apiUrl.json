@@ -6,6 +6,7 @@
   "ChangePhoto": "/auth/uploadImage",
   "GetProducts": "/products",
   "GetCart": "/cart",
+  "BuyNow": "/cart/buy",
   "AddToCart": "/cart/add",
   "RemoveFromCart": "/cart/remove",
   "SendMessage": "/contact/sendmessage",

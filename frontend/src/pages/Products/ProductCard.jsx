@@ -1,24 +1,16 @@
-import React, { useState } from "react";
+
 import {
     Heart,
     ShoppingCart,
-    Star,
+
     Eye,
 } from "lucide-react";
 
 const ProductCard = ({
     product,
     handleClick,
-    addToCart,
+    addToCart, liked, busy, toggle,
 }) => {
-    const [liked, setLiked] = useState(false);
-
-    // Demo Rating
-    const rating = (4 + Math.random()).toFixed(1);
-
-    // Demo Original Price (20% higher)
-    const originalPrice = Math.round(product.price * 1.2);
-
     return (
         <div className="group bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-gray-100">
 
@@ -29,7 +21,10 @@ const ProductCard = ({
                 {/* Wishlist */}
 
                 <button
-                    onClick={() => setLiked(!liked)}
+                    onClick={() => toggle(product._id)}
+                    disabled={busy}
+                    aria-pressed={liked}
+                    aria-label={liked ? "Remove from wishlist" : "Save to wishlist"}
                     className="absolute top-4 right-4 z-10 bg-white p-2 rounded-full shadow hover:scale-110 transition"
                 >
                     <Heart
@@ -83,27 +78,9 @@ const ProductCard = ({
                     {product.title}
                 </h3>
 
-                {/* Rating */}
-
-                <div className="flex items-center gap-2 mt-3">
-
-                    <div className="flex">
-
-                        {[...Array(5)].map((_, index) => (
-                            <Star
-                                key={index}
-                                size={15}
-                                className="fill-yellow-400 text-yellow-400"
-                            />
-                        ))}
-
-                    </div>
-
-                    <span className="text-sm text-gray-500">
-                        {rating} (126)
-                    </span>
-
-                </div>
+                <p className="text-sm text-gray-600 mt-3">
+                    {product.reviewCount ? "★ " + product.rating.toFixed(1) + " (" + product.reviewCount + ")" : "No reviews yet"}
+                </p>
 
                 {/* Price */}
 
@@ -113,25 +90,18 @@ const ProductCard = ({
                         ₹{product.price}
                     </span>
 
-                    <span className="text-gray-400 line-through">
-                        ₹{originalPrice}
-                    </span>
-
-                    <span className="text-green-600 text-sm font-semibold">
-                        20% OFF
-                    </span>
-
                 </div>
 
                 {/* Add to Cart */}
 
                 <button
+                    disabled={!product.stock}
                     onClick={() => addToCart(product)}
                     className="mt-6 w-full flex items-center justify-center gap-2 bg-linear-to-r from-indigo-600 to-purple-600 hover:from-purple-600 hover:to-indigo-700 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:shadow-lg"
                 >
                     <ShoppingCart size={18} />
 
-                    Add to Cart
+                    {!product.stock ? "Out of stock" : product.sizes.length || product.colors.length ? "Choose options" : "Add to cart"}
                 </button>
 
             </div>

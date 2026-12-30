@@ -5,17 +5,24 @@ const coupons = new Map([
 
 class CheckoutError extends Error {}
 
+function validOptions(product, { size, color }) {
+  return (product.sizes.length ? product.sizes.includes(size) : size === undefined) &&
+    (product.colors.length ? product.colors.includes(color) : color === undefined);
+}
+
 function quote(cart, usedCoupons = []) {
   if (!cart?.items.length) throw new CheckoutError("Cart is empty");
   let amount = 0;
-  const items = cart.items.map(({ product, qty }) => {
+  const items = cart.items.map(({ product, qty, size, color }) => {
     if (!Number.isSafeInteger(qty) || qty < 1 || !product || !(product.stock >= qty))
       throw new CheckoutError("Item unavailable or insufficient stock");
+    if (!validOptions(product, { size, color }))
+      throw new CheckoutError("Remove the item and select available options again");
     const price = Math.round(product.price * 100);
     amount += price * qty;
     if (price <= 0 || !Number.isSafeInteger(amount))
       throw new CheckoutError("Invalid product price");
-    return { product: product._id, qty, price: price / 100 };
+    return { product: product._id, qty, size, color, price: price / 100 };
   });
   const coupon = cart.coupon;
   let discount = 0;
@@ -30,4 +37,4 @@ function quote(cart, usedCoupons = []) {
   return { items, subtotal: amount / 100, coupon, discount, total: (amount - discount * 100) / 100 };
 }
 
-module.exports = { quote, CheckoutError };
+module.exports = { quote, CheckoutError, validOptions };

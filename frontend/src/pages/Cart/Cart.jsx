@@ -40,11 +40,12 @@ const Cart = () => {
     fetchCart();
   }, [navigate]);
 
-  async function changeItem(productId, qty) {
+  async function changeItem(item, qty) {
+    const { _id: itemId, size, color } = item;
     try {
       const response = qty > 0
-        ? await api.post(apiUrl.AddToCart, { productId, qty })
-        : await api.post(apiUrl.RemoveFromCart, { productId });
+        ? await api.post(apiUrl.AddToCart, { productId: item.product._id, itemId, size, color, qty })
+        : await api.post(apiUrl.RemoveFromCart, { itemId });
       setItems(response.data.items);
       setDiscount(0);
       setCouponCode("");
@@ -91,7 +92,7 @@ const Cart = () => {
     );
 
   const subtotal = items.reduce(
-    (sum, item) => sum + item.product?.price * item.qty,
+    (sum, item) => sum + (item.product?.price || 0) * item.qty,
     0,
   );
   const total = (subtotal - discount).toFixed(2);
@@ -109,9 +110,11 @@ const Cart = () => {
           </h2>
 
           <div className="space-y-6">
-            {items.map((item) => (
+            {items.map((item) => !item.product ? (
+              <div key={item._id}>Unavailable product <button className="underline" onClick={() => changeItem(item, 0)}>Remove</button></div>
+            ) : (
               <div
-                key={item.product._id}
+                key={item._id}
                 className="flex items-start justify-between border-b pb-6"
               >
                 <div className="flex gap-4">
@@ -124,7 +127,7 @@ const Cart = () => {
                   {/* Details */}
                   <div>
                     <h3 className="text-lg font-semibold">
-                      {item.product.title}
+                      {item.product.title} {[item.size, item.color].filter(Boolean).join(" · ")}
                     </h3>
                     <p className="text-gray-500 text-sm">
                       ₹{item.product.price}
@@ -133,7 +136,7 @@ const Cart = () => {
                     {/* Qty Stepper */}
                     <div className="flex items-center gap-3 mt-3">
                       <button
-                        onClick={() => changeItem(item.product._id, item.qty - 1)}
+                        onClick={() => changeItem(item, item.qty - 1)}
                         className="px-3 py-1 rounded border hover:bg-gray-200"
                       >
                         –
@@ -142,7 +145,7 @@ const Cart = () => {
                       <span className="text-lg font-semibold">{item.qty}</span>
 
                       <button
-                        onClick={() => changeItem(item.product._id, item.qty + 1)}
+                        onClick={() => changeItem(item, item.qty + 1)}
                         className="px-3 py-1 rounded border hover:bg-gray-200"
                       >
                         +
@@ -150,7 +153,7 @@ const Cart = () => {
                     </div>
 
                     <button
-                      onClick={() => changeItem(item.product._id, 0)}
+                      onClick={() => changeItem(item, 0)}
                       className="text-red-500 text-sm mt-2 hover:underline"
                     >
                       Remove

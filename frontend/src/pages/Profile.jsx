@@ -130,6 +130,7 @@ const Profile = () => {
             </div>
           </div>
 
+          {order.paymentStatus === "Awaiting" && <a className="text-indigo-700 underline" href={"/cart/review?order=" + order._id}>Resume payment</a>}
           {/* Order Items */}
           <div className="space-y-4">
             {order.items.map((item) => (
@@ -138,17 +139,17 @@ const Profile = () => {
                 className="flex items-center gap-4"
               >
                 <img
-                  src={item.product.image}
-                  alt={item.product.title}
+                  src={item.product?.image}
+                  alt={item.product?.title || "Unavailable product"}
                   className="w-16 h-16 object-cover rounded-md border"
                 />
 
                 <div className="flex-1">
                   <p className="font-semibold text-gray-800">
-                    {item.product.title}
+                    {item.product?.title || "Unavailable product"}
                   </p>
                   <p className="text-gray-500 text-sm">
-                    Qty: {item.qty}
+                    Qty: {item.qty} {[item.size, item.color].filter(Boolean).join(" · ")}
                   </p>
                 </div>
 

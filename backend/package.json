@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "test": "node --test test/checkout.test.js",
+    "test": "node --test test/checkout.test.js test/catalog.test.js",
     "purge-payment-details": "node src/purgePaymentDetails.js",
     "seed": "node src/seed.js"
   },

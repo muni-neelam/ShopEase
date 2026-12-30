@@ -18,7 +18,7 @@ export default function CartPayment() {
   async function review() {
     try {
       await api.post(apiUrl.SavePaymentMethod, { method });
-      navigate("/cart/review");
+      navigate("/cart/review" + window.location.search);
     } catch {
       showErrorToast("Unable to save payment method");
     }
