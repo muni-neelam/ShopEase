@@ -4,6 +4,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Signin from "./pages/Auth/Signin";
 import Signup from "./pages/Auth/Signup";
+import AccountLink from "./pages/Auth/AccountLink";
+import Admin from "./pages/Admin";
 import Products from "./pages/Products/Products";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./utils/ProtectedRoute";
@@ -58,6 +60,9 @@ function App() {
             <Route path="/wishlist" element={<ProtectedRoute><Products key="wishlist" wishlist /></ProtectedRoute>} />
             <Route path="/signin" element={<Signin />} />
             <Route path="/signup" element={<Signup />} />
+            {["forgot-password","reset-password","verify-email","resend-verification"].map(path =>
+              <Route key={path} path={"/" + path} element={<AccountLink key={path}/>}/>)}
+            <Route path="/admin" element={<ProtectedRoute><Admin/></ProtectedRoute>} />
             <Route
               path="/products"
               element={

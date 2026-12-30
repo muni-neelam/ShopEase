@@ -48,6 +48,8 @@ export default function Navbar() {
         {menu === "nav" && links.map(([to, label]) => <Link key={to} to={to} onClick={close}>{label}</Link>)}
         {user && <>
           <Link to="/profile" onClick={close}>Profile</Link>
+          {user.admin && <Link to="/admin" onClick={close}>Admin dashboard</Link>}
+          {!user.emailVerified && <Link to="/resend-verification" state={{email:user.email}} onClick={close}>Verify email</Link>}
           <button onClick={async () => { close(); await logout(); navigate("/signin"); }}>Logout</button>
         </>}
       </div>}

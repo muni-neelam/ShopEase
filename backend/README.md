@@ -63,19 +63,30 @@ The first test run may download a MongoDB binary. Tests use isolated databases a
 
 First run `npm run purge-payment-details` to get the count. After verifying the database and reviewing your retention requirements, `npm run purge-payment-details -- --apply` permanently removes the legacy `details` field from all matching payment documents. Review backups and logs separately. The command does not change them.
 
-## Optional services
+## Account setup and store administration
 
 ### Email
 
-The [contact controller](src/controllers/contactController.js) and [welcome mailer](src/utils/sendMail.js) use Gmail through Nodemailer. Set the sender to the account used for authentication.
+The [contact controller](src/controllers/contactController.js) and [account mailer](src/utils/sendMail.js) use Gmail through Nodemailer. Configure email before opening registration. Set the exact storefront origin for links and use HTTPS in production.
 
 ```dotenv
 CONTACT_EMAIL=your-account@gmail.com
 CONTACT_PASS=replace_with_gmail_app_password
-EMAIL_USER=your-account@gmail.com
+STOREFRONT_URL=http://localhost:5173
 ```
 
-Contact messages go to `CONTACT_EMAIL`. Welcome mail reads `EMAIL_USER` for the sender. Registration can succeed even if welcome email fails. Contact form submission requires working email credentials.
+New users must confirm the emailed link within one hour. Existing accounts without a verification flag can still sign in and use **Verify email** in the account menu. If delivery fails, check the server logs and use **Resend verification**. Allow a minute between sends. Password reset links expire after 15 minutes. Resetting also verifies mailbox ownership and invalidates all previous sessions. The API stores only link hashes.
+
+### Admin dashboard
+
+From the backend directory, check that `MONGO_URI` points to the intended database. Replace the example address with the verified store operator's email. Run the first command to grant access. The second command revokes access.
+
+```sh
+npm run role -- owner@example.com admin
+npm run role -- owner@example.com customer
+```
+
+Role changes invalidate active sessions. Sign in again and open **Account → Admin dashboard**. Every `/api/admin` request checks the current database role and verification status. The dashboard shows paid sales, all orders, product counts, stock alerts and customer records. Admins can add or edit products and advance eligible orders from Pending to Confirmed, Shipped and Delivered. These actions leave payment status unchanged.
 
 ### Razorpay
 
@@ -91,7 +102,7 @@ Use a reachable frontend origin that serves `/cart/review`. Keep the keys on the
 
 ## API reference
 
-Paths below are relative to `http://localhost:5000/api`. Use JSON unless noted. For account routes send `Authorization: Bearer <accessToken>`. Register with `name`, `email` and `password`, then log in with `email` and `password` to obtain the token pair.
+Paths below are relative to `http://localhost:5000/api`. Use JSON unless noted. For account routes send `Authorization: Bearer <accessToken>`. Register with `name`, `email` and `password`, verify your email, then log in to obtain the token pair.
 
 ### Public and session endpoints
 
@@ -99,7 +110,10 @@ Paths below are relative to `http://localhost:5000/api`. Use JSON unless noted. 
 | --- | --- | --- |
 | POST | `/auth/register`, `/auth/login` | Create an account or sign in |
 | POST | `/auth/refresh` | Exchange `refreshToken` for a new access and refresh token pair |
-| POST | `/auth/logout` | Clear the stored refresh token using `userId` |
+| POST | `/auth/logout` | Clear the authenticated user's refresh token |
+| POST | `/auth/forgot-password`, `/auth/resend-verification` | Request a link with `email` |
+| POST | `/auth/verify-email` | Confirm a single-use `token` |
+| POST | `/auth/reset-password` | Submit `token` and the new `password` |
 | GET | `/products` | Search and paginate the catalog |
 | GET | `/products/:id`, `/products/:id/related` | Product details or up to 48 in-stock recommendation candidates |
 | GET | `/products/:id/reviews` | Five reviews per page, newest updates first |
