@@ -41,7 +41,7 @@ Open the URL Vite prints, usually [localhost:5173](http://localhost:5173). Resta
 | `/signin`, `/signup` | Public | Account access |
 | `/verify-email`, `/resend-verification` | Public | Confirm an email address or request another link |
 | `/forgot-password`, `/reset-password` | Public | Request a reset link and choose a new password |
-| `/admin` | Verified admin | Sales, inventory, customers and order fulfillment |
+| `/admin` | Verified admin | Sales charts, CSV reports, inventory, customers, fulfillment, categories, coupons and Groq insights |
 | `/wishlist` | Signed in | Saved products, filters and removal with undo |
 | `/cart` | Signed in | Cart quantities, variants, coupon and order summary |
 | `/cart/address`, `/cart/payment`, `/cart/review` | Signed in | Delivery, payment selection, review and confirmation |

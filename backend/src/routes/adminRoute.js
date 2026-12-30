@@ -3,6 +3,10 @@ const auth = require("../middleware/auth");
 const Product = require("../models/productModel");
 const User = require("../models/userModel");
 const Order = require("../models/orderModel");
+const Coupon = require("../models/couponModel");
+const Cart = require("../models/cartModel");
+const { coupons } = require("../pricing");
+const analytics = require("../controllers/adminAnalytics");
 
 router.use(auth, (req,res,next) => {
   res.set("Cache-Control","no-store");
@@ -14,8 +18,49 @@ const handle = action => async (req,res) => {
   if (req.params.id && !/^[a-f0-9]{24}$/i.test(req.params.id))
     return res.status(400).json({message:"Invalid record ID."});
   try { await action(req,res); }
-  catch { res.status(500).json({message:"Unable to complete this request."}); }
+  catch (err) {
+    if (err.code === 11000) return res.status(409).json({message:"This code already exists."});
+    res.status(500).json({message:"Unable to complete this request."});
+  }
 };
+
+router.get("/overview",handle(analytics.overview));
+router.post("/insights",handle(analytics.insights));
+router.get("/categories",handle(async (req,res) => {
+  res.json(await Product.aggregate([
+    {$group:{_id:"$category",products:{$sum:1},units:{$sum:"$stock"}}},{$sort:{_id:1}}
+  ]));
+}));
+router.patch("/categories",handle(async (req,res) => {
+  const {from,to} = req.body || {};
+  if (typeof from !== "string" || typeof to !== "string" || !from || !to.trim() || to.length > 60)
+    return res.status(400).json({message:"Enter a valid category name."});
+  const name = to.trim().toLowerCase();
+  if (await Product.exists({category:name}))
+    return res.status(409).json({message:"This category already exists."});
+  const result = await Product.updateMany({category:from},{$set:{category:name}});
+  if (!result.matchedCount) return res.status(409).json({message:"Category changed. Refresh and try again."});
+  res.json({updated:result.modifiedCount});
+}));
+router.get("/coupons",handle(async (req,res) => {
+  const defaults = Array.from(coupons,([code,rule])=>({code,...rule,active:true}));
+  res.json([...defaults,...await Coupon.find().sort({createdAt:-1})]);
+}));
+router.post("/coupons",handle(async (req,res) => {
+  const {code,minimum,discount} = req.body || {};
+  if (typeof code !== "string" || !/^[A-Z0-9_-]{3,24}$/.test(code) || coupons.has(code) ||
+      ![minimum,discount].every(n=>Number.isSafeInteger(n) && n>0 && n<=10000000) || discount>=minimum)
+    return res.status(400).json({message:"Use a new 3–24 character code and a discount below the minimum."});
+  res.status(201).json(await Coupon.create({code,minimum,discount}));
+}));
+router.patch("/coupons/:id",handle(async (req,res) => {
+  const active = req.body?.active;
+  if (typeof active !== "boolean") return res.status(400).json({message:"Invalid coupon state."});
+  const coupon = await Coupon.findByIdAndUpdate(req.params.id,{$set:{active}},{new:true});
+  if (!coupon) return res.status(404).json({message:"Coupon unavailable."});
+  if (!active) await Cart.updateMany({coupon:coupon.code,pendingOrder:null},{$unset:{coupon:1},$inc:{__v:1}});
+  res.json(coupon);
+}));
 
 router.get("/summary",handle(async (req,res) => {
   const [customers, products, low, orders, paid] = await Promise.all([
@@ -29,7 +74,7 @@ router.get("/summary",handle(async (req,res) => {
 
 const lists = {
   products:[Product,"title category stock price image description colors sizes updatedAt"],
-  orders:[Order,"createdAt status total items paymentStatus user"],
+  orders:[Order,"createdAt status total items paymentStatus paymentMethod user"],
   customers:[User,"name email emailVerified createdAt"]
 };
 for (const [path,[model,fields]] of Object.entries(lists)) {
@@ -39,12 +84,18 @@ for (const [path,[model,fields]] of Object.entries(lists)) {
       return res.status(400).json({message:"Invalid page."});
     const filter = {};
     if (path === "customers") filter.role = {$ne:"admin"};
-    if (path === "products" && req.query.low === "1") filter.stock = {$lte:5};
+    if (path === "products" && req.query.low === "1") filter.stock = {$lte:analytics.threshold(req)};
+    if (path === "products" && req.query.category) filter.category = String(req.query.category);
     if (path === "orders" && req.query.status) filter.status = String(req.query.status);
     const term = String(req.query.q || "").trim().slice(0,80);
-    if (term && path !== "orders") {
+    if (term) {
       const pattern = new RegExp(term.replace(/[.*+?^{}()|[\]\\]/g,"\\$&"),"i");
-      filter.$or = (path === "customers" ? ["name","email"] : ["title","category"]).map(key => ({[key]:pattern}));
+      if (path === "orders") {
+        filter.$or = [{user:{$in:await User.distinct("_id",{$or:[{name:pattern},{email:pattern}]})}}];
+        const suffix = term.replace(/^#/,"");
+        if (/^[a-f0-9]{4,24}$/i.test(suffix))
+          filter.$or.push({$expr:{$regexMatch:{input:{$toString:"$_id"},regex:suffix+"$",options:"i"}}});
+      } else filter.$or = (path === "customers" ? ["name","email"] : ["title","category"]).map(key => ({[key]:pattern}));
     }
     const query = model.find(filter).select(fields).sort({_id:-1}).skip((page-1)*12).limit(12);
     if (path === "orders") query.populate("user","name email").populate("items.product","title");

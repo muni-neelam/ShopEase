@@ -10,7 +10,7 @@ function validOptions(product, { size, color }) {
     (product.colors.length ? product.colors.includes(color) : color === undefined);
 }
 
-function quote(cart, usedCoupons = []) {
+function quote(cart, usedCoupons = [], customRule) {
   if (!cart?.items.length) throw new CheckoutError("Cart is empty");
   let amount = 0;
   const items = cart.items.map(({ product, qty, size, color }) => {
@@ -27,7 +27,7 @@ function quote(cart, usedCoupons = []) {
   const coupon = cart.coupon;
   let discount = 0;
   if (coupon) {
-    const rule = coupons.get(coupon);
+    const rule = coupons.get(coupon) || customRule;
     if (!rule) throw new CheckoutError("Invalid coupon code");
     if (usedCoupons.includes(coupon)) throw new CheckoutError("Coupon already used");
     if (amount < rule.minimum * 100)
@@ -37,4 +37,4 @@ function quote(cart, usedCoupons = []) {
   return { items, subtotal: amount / 100, coupon, discount, total: (amount - discount * 100) / 100 };
 }
 
-module.exports = { quote, CheckoutError, validOptions };
+module.exports = { quote, CheckoutError, validOptions, coupons };

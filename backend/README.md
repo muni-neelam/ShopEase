@@ -86,7 +86,22 @@ npm run role -- owner@example.com admin
 npm run role -- owner@example.com customer
 ```
 
-Role changes invalidate active sessions. Sign in again and open **Account → Admin dashboard**. Every `/api/admin` request checks the current database role and verification status. The dashboard shows paid sales, all orders, product counts, stock alerts and customer records. Admins can add or edit products and advance eligible orders from Pending to Confirmed, Shipped and Delivered. These actions leave payment status unchanged.
+Role changes invalidate active sessions. Sign in again and open **Account → Admin dashboard**. Every `/api/admin` request checks the current database role and verification status. Admins can add or edit products and advance eligible orders from Pending to Confirmed, Shipped and Delivered. These actions leave payment status unchanged.
+
+The overview and CSV report use 7, 30 or 90 calendar days including today in India Standard Time. Sales include paid, non-cancelled orders grouped by order creation date. Order counts include all statuses. Customer and product cards show current totals and additions during the period. AI Insights sends only aggregate figures to Groq when requested.
+
+Categories come from the product catalog. Renaming a category updates its products. Check curated storefront links after renaming. The two built-in coupon codes remain fixed. Custom coupons use whole rupee discounts, a minimum spend and one redemption per account. Pausing a custom code removes it from open carts without a pending order.
+
+| Method | Admin route | Purpose |
+| --- | --- | --- |
+| GET | `/admin/overview?days=30&threshold=5` | Daily comparisons, recent orders and stock alerts |
+| GET | `/admin/products`, `/admin/orders`, `/admin/customers` | Search and paginate records |
+| POST / PUT | `/admin/products` / `/admin/products/:id` | Create or update a product |
+| PATCH | `/admin/orders/:id` | Advance fulfillment |
+| GET / PATCH | `/admin/categories` | List or rename categories |
+| GET / POST | `/admin/coupons` | List or create codes |
+| PATCH | `/admin/coupons/:id` | Activate or pause a custom code |
+| POST | `/admin/insights?days=30&threshold=5` | Generate performance insights, once per minute per admin per process |
 
 ### Razorpay
 

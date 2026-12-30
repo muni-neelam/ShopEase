@@ -99,7 +99,9 @@ frontend/
 │   ├── components/          # Navbar, footer, banner and checkout stepper
 │   ├── context/             # Authentication and cart state
 │   ├── pages/
-│   │   ├── Admin.jsx        # Store administration
+│   │   ├── Admin.jsx        # Admin navigation and reports
+│   │   ├── AdminRecords.jsx # Orders, inventory and customers
+│   │   ├── admin/           # Analytics, category and coupon tools, settings
 │   │   ├── Auth/            # Sign-in, registration, verification and recovery
 │   │   ├── Cart/            # Cart, address, payment and order review
 │   │   ├── Products/        # Catalog, wishlist, product details and reviews

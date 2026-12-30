@@ -7,7 +7,8 @@ const mongoose = require("mongoose");
 const User = require("../models/userModel");
 const Product = require("../models/productModel");
 const gateway = require("../gateway");
-const { quote, CheckoutError } = require("../pricing");
+const { quote, CheckoutError, coupons } = require("../pricing");
+const Coupon = require("../models/couponModel");
 
 function endpoint(action) {
   return async (req, res) => {
@@ -33,7 +34,9 @@ async function loadCart(user, session = null, buy) {
 async function price(cart, session = null) {
   const user = await User.findById(cart.user).session(session).select("usedCoupons");
   if (!user) throw new CheckoutError("Account unavailable");
-  return quote(cart, user.usedCoupons);
+  const rule = cart.coupon && !coupons.has(cart.coupon)
+    ? await Coupon.findOne({code:cart.coupon,active:true}).session(session) : null;
+  return quote(cart, user.usedCoupons, rule);
 }
 
 exports.applyCoupon = endpoint(async req => {
