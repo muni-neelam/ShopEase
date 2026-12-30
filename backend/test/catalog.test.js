@@ -55,6 +55,13 @@ test("catalog and buying options", async t => {
     await request("/products?page=-1", "GET", undefined, a, 400);
   });
 
+  await t.test("availability applies before pagination and counts", async () => {
+    await Product.create({ title: "Unavailable jacket", category: "clothing", stock: 0, price: 10 });
+    const result = await request("/products?category=clothing&stock=1&limit=1&sort=low");
+    assert.equal(result.total, 2);
+    assert.equal(result.items[0]._id, shirt.id);
+  });
+
   await t.test("wishlist is authenticated, persistent and isolated", async () => {
     const url = "/products/" + shirt.id + "/wishlist";
     await request(url, "PUT", {}, null, 401);

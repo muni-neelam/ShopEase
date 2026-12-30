@@ -1,6 +1,6 @@
-import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Funnel, Heart } from "lucide-react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ChevronRight, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 import { CartContext } from "../../context/CartContext";
@@ -9,33 +9,37 @@ import ProductFilter from "./ProductFilter";
 import ProductCard from "./ProductCard";
 import useWishlist from "./useWishlist";
 
-const defaults = { page: 1, q: "", category: [], min: "", max: "", sort: "featured" };
+import "./catalog.css";
 
 export default function Products({ wishlist = false }) {
   const navigate = useNavigate();
   const { fetchCartCount } = useContext(CartContext);
   const { saved, busy, toggle, user } = useWishlist();
-  const [filters, setFilters] = useState(defaults);
-  const [open, setOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const drawer = useRef(null);
+  const list = params.get("view") === "list";
+  const page = Number(params.get("page") || 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [result, setResult] = useState({ categories: [], items: [], total: 0, pages: 0 });
-  const { page, q, category, min, max, sort } = filters;
   const savedCount = wishlist ? saved.length : 0;
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
     const timer = setTimeout(async () => {
-      const params = new URLSearchParams({ page, q, sort });
-      if (min !== "") params.set("min", min);
-      if (max !== "") params.set("max", max);
-      category.forEach(value => params.append("category", value));
+      const query = new URLSearchParams();
+      for (const key of ["q", "category", "min", "max", "stock", "sort", "page"]) {
+        for (const value of params.getAll(key)) query.append(key, value);
+      }
       try {
         const url = apiUrl.GetProducts + (wishlist ? "/saved" : "");
-        const { data } = await api.get(url, { params, signal: controller.signal });
+        const { data } = await api.get(url, { params: query, signal: controller.signal });
         if (controller.signal.aborted) return;
         if (page > Math.max(1, data.pages)) {
-          setFilters(previous => ({ ...previous, page: Math.max(1, data.pages) }));
+          const next = new URLSearchParams(params);
+          next.set("page", Math.max(1, data.pages));
+          setParams(next, { replace: true });
           return;
         }
         setResult(data);
@@ -47,12 +51,20 @@ export default function Products({ wishlist = false }) {
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [page, q, sort, category, min, max, wishlist, savedCount, filters]);
+  }, [params, page, wishlist, savedCount, setParams]);
 
   function change(values) {
-    setLoading(true);
-    setFilters(previous => ({ ...previous, page: 1, ...values }));
+    const next = new URLSearchParams(params);
+    if (!values.view) next.delete("page");
+    for (const [key, value] of Object.entries(values)) {
+      next.delete(key);
+      for (const entry of [value].flat()) if (entry !== "") next.append(key, entry);
+    }
+    setParams(next, { replace: !values.page });
+    if (!drawer.current?.open) window.scrollTo(0, 0);
   }
+
+  const reset = () => setParams(list ? { view: "list" } : {}, { replace: true });
 
   async function addToCart(product) {
     if (product.sizes.length || product.colors.length) return navigate("/product/" + product._id);
@@ -66,61 +78,91 @@ export default function Products({ wishlist = false }) {
     }
   }
 
+  const heading = wishlist ? "My wishlist" : "All products";
+  const filters = <ProductFilter params={params} change={change} reset={reset}
+    categories={result.categories} ceiling={result.maxPrice || 0} />;
+  const count = result.total + (result.total === 1 ? " item" : " items");
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {open && <div className="fixed inset-0 bg-black/40 z-40 lg:hidden" onClick={() => setOpen(false)} />}
-      <div className="max-w-7xl mx-auto px-4 lg:px-6 py-8 flex gap-8">
-        <div className={(open ? "translate-x-0" : "-translate-x-full lg:translate-x-0") +
-          " fixed lg:sticky top-20 lg:top-24 left-0 h-[calc(100vh-5rem)] w-80 lg:w-72 bg-white lg:bg-transparent z-40 transition-transform overflow-y-auto"}>
-          <button className="lg:hidden p-4 font-medium" onClick={() => setOpen(false)}>Show results</button>
-          <ProductFilter categories={result.categories} selectedCategories={category}
-            handleCategoryChange={value => change({ category: category.includes(value)
-              ? category.filter(item => item !== value) : [...category, value] })}
-            minPrice={min} maxPrice={max} ceiling={result.maxPrice || 0}
-            setMinPrice={value => change({ min: value })} setMaxPrice={value => change({ max: value })}
-            total={result.total} sortBy={sort} setSortBy={value => change({ sort: value })}
-            clearFilters={() => change(defaults)} />
-        </div>
-        <main className="flex-1 min-w-0">
-          <label className="block mb-5 font-semibold text-gray-900">
-            Smart search
-            <input type="search" maxLength={160} value={q} onChange={e => change({ q: e.target.value })}
-              placeholder="Try “perfume under ₹150”"
-              className="mt-2 w-full rounded-xl border border-indigo-200 bg-white px-4 py-3 font-normal focus:ring-2 focus:ring-indigo-500" />
-          </label>
-          <header className="flex flex-wrap justify-between items-center gap-4 bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-8">
-            <div>
-              <h1 className="text-3xl font-bold">{wishlist ? "My wishlist" : "Our products"}</h1>
-              <p aria-live="polite" className="text-gray-500 mt-1">{loading ? "Searching…" : result.total + " products"}</p>
-            </div>
-            <Link className="flex gap-2 items-center text-indigo-700 font-medium" to={wishlist ? "/products" : "/wishlist"}>
-              <Heart size={18} /> {wishlist ? "All products" : "Wishlist (" + saved.length + ")"}
-            </Link>
-            <button onClick={() => setOpen(true)} className="lg:hidden flex gap-2 bg-indigo-600 text-white px-4 py-3 rounded-xl">
-              <Funnel size={18} /> Filters
+    <main className="catalog max-w-[1600px] mx-auto px-4 sm:px-7 xl:px-10 text-gray-950 min-h-screen pb-14">
+      <header className="pt-5 sm:pt-7 pb-5 sm:pb-7 mb-6 sm:mb-8 border-b border-gray-200">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+          <Link to="/" className="hover:underline">Home</Link><ChevronRight size={15} />
+          {wishlist ? <><Link to="/products">Products</Link><ChevronRight size={15} />Wishlist</> : "Products"}
+        </nav>
+        <div className="flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+          <div className="flex items-baseline gap-3 sm:gap-5">
+            <h1 className="font-bold tracking-tight text-3xl xl:text-[42px] leading-tight">{heading}</h1>
+            <span aria-live="polite" className="text-sm sm:text-base text-gray-600">{loading ? "Searching…" : count}</span>
+          </div>
+          <div className="flex gap-2 sm:gap-4 items-center text-sm sm:text-base">
+            <button onClick={() => drawer.current.showModal()} className="lg:hidden flex items-center gap-1 h-10 px-2 border border-gray-300 rounded-lg">
+              <SlidersHorizontal size={16} />Filters
             </button>
-          </header>
-          {error ? <p role="alert">{error}</p> : !loading && !result.items.length ?
-            <p className="bg-white rounded-2xl p-10 text-center">{wishlist && !savedCount
-              ? "Your wishlist is empty. Select a heart to save a product." : "No matches. Try another search or clear your filters."}</p> :
-            <div aria-busy={loading} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8">
-              {result.items.map(product => (
-                <ProductCard key={product._id} product={product} liked={saved.includes(product._id)}
-                  busy={busy} toggle={toggle} handleClick={id => navigate("/product/" + id)} addToCart={addToCart} />
-              ))}
-            </div>}
+            <label className="flex items-center gap-1 border border-gray-300 rounded-lg px-2 sm:px-3 h-10 min-w-0 flex-1 focus-within:border-indigo-600">
+              <span className="hidden md:inline whitespace-nowrap">Sort by:</span>
+              <select aria-label="Sort by" value={params.get("sort") || "featured"} className="min-w-0 w-full cursor-pointer font-medium"
+                onChange={e => change({ sort: e.target.value })}>
+                <option value="featured">Featured</option>
+                <option value="low">Price ↑</option><option value="high">Price ↓</option>
+                <option value="az">Name A–Z</option><option value="za">Name Z–A</option>
+              </select>
+            </label>
+            <div className="flex rounded-lg border border-gray-300">
+              <button aria-label="Grid view" aria-pressed={!list} onClick={() => change({ view: "grid" })}
+                className="rounded-lg grid place-items-center size-10 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+                <LayoutGrid size={20} />
+              </button>
+              <button aria-label="List view" aria-pressed={list} onClick={() => change({ view: "list" })}
+                className="rounded-lg grid place-items-center size-10 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+                <List size={22} />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div className="flex gap-6">
+        <aside className="hidden lg:block w-56 xl:w-[19%] shrink-0 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto self-start border-r border-gray-200 pr-6">
+          {filters}
+        </aside>
+        <dialog ref={drawer} aria-label="Product filters" className="w-80 p-5 backdrop:bg-black/40"
+          onClick={e => { if (e.clientX > e.currentTarget.offsetWidth) drawer.current.close(); }}>
+          <button className="ml-auto block mb-3" aria-label="Close filters" onClick={() => drawer.current.close()}><X /></button>
+          {filters}
+          <button className="mt-6 bg-indigo-600 text-white rounded-lg w-full py-3" onClick={() => drawer.current.close()}>
+            {loading ? "Searching…" : "Show " + count}
+          </button>
+        </dialog>
+        <section aria-label="Products" aria-busy={loading} className="flex-1 min-w-0">
+          {error ? <p role="alert">{error} <button className="underline" onClick={reset}>Reset filters</button></p> :
+            !loading && !result.items.length ? (
+              <div className="text-center py-16">
+                <h2 className="font-semibold mb-3">{wishlist && !savedCount ? "Your wishlist is empty" : "No matching products"}</h2>
+                {wishlist && !savedCount ? <Link className="text-indigo-600" to="/products">Browse products</Link> :
+                  <button className="text-indigo-600" onClick={reset}>Clear search and filters</button>}
+              </div>
+            ) : (
+              <div className={list ? "grid gap-5" : "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 sm:gap-x-5 gap-y-7 sm:gap-y-9"}>
+                {loading && !result.items.length && Array.from({ length: 8 }, (_, i) =>
+                  <div key={i} className="rounded-2xl bg-gray-100 animate-pulse aspect-square" />)}
+                {result.items.map((product, index) => (
+                  <ProductCard key={product._id} product={product} index={index} list={list}
+                    liked={saved.includes(product._id)} busy={busy} toggle={toggle} addToCart={addToCart} />
+                ))}
+              </div>
+            )}
           {!error && result.pages > 1 && (
-            <nav aria-label="Catalog pages" className="flex items-center justify-center gap-4 my-8">
-              {[ -1, 0, 1 ].map(step => step === 0 ? <span key={0}>{page} / {result.pages}</span> :
+            <nav aria-label="Catalog pages" className="flex items-center justify-center gap-5 mt-12">
+              {[-1, 0, 1].map(step => step === 0 ? <span key={0}>{page} / {result.pages}</span> :
                 <button key={step} className="rounded-lg px-4 py-2 bg-indigo-600 text-white disabled:opacity-40"
                   disabled={loading || page + step < 1 || page + step > result.pages}
-                  onClick={() => { change({ page: page + step }); window.scrollTo(0, 0); }}>
+                  onClick={() => change({ page: page + step })}>
                   {step < 0 ? "Previous" : "Next"}
                 </button>)}
             </nav>
           )}
-        </main>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

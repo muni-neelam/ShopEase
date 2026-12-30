@@ -44,6 +44,7 @@ exports.getAllProducts = endpoint(async (req, res) => {
     return res.status(400).json({ message: "Invalid catalog filters" });
 
   const filter = { price: { $gte: +min, $lte: +max } };
+  if (req.query.stock === "1") filter.stock = { $gt: 0 };
   if (categories.length) filter.category = { $in: categories };
   if (req.user) filter._id = { $in: await Wishlist.distinct("product", { user: req.user.id }) };
   const text = q.replace(/\b(under|below|up to)\s*₹?\s*(\d[\d,]*(?:\.\d+)?)/i, (_, operator, value) => {
