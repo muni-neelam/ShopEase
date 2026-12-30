@@ -1,178 +1,192 @@
 import { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Camera, ChevronDown, ChevronRight, Heart, LifeBuoy, Package, Search, ShoppingBag } from "lucide-react";
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import { AuthContext } from "../context/AuthContext";
 import { showErrorToast, showSuccessToast } from "../components/Toaster";
-import Loader from "../components/Loader";
 
-const Profile = () => {
-  const { user, updateImage } = useContext(AuthContext);
-  const [preview, setPreview] = useState(user.image || null);
-  const [loading, setLoading] = useState(false);
-  const [orders, setOrders] = useState([]);
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
-
-  const fetchOrders = async () => {
-    try {
-      const res = await api.get(apiUrl.GetOrders);
-      console.log("orders..", res);
-      setOrders(res.data);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
-  // function to handle image change
-  const handleImageChange = async (e) => {
-    setLoading(true);
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const payload = {
-      uploadImage: file,
-    };
-
-    try {
-      const res = await api.post(apiUrl.ChangePhoto, payload, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      console.log("photores..", res);
-      updateImage(res.data.updatedImage);
-      setPreview(URL.createObjectURL(file));
-      setLoading(false);
-      showSuccessToast(res.data.message || "Photo updated successfully!");
-    } catch (err) {
-      console.log(err);
-      setLoading(false);
-      showErrorToast("Failed to upload Image");
-    }
-  };
-
-  if (loading) return <Loader />;
-
-  return (
-    <div className="min-h-screen bg-gray-50 py-12 px-6">
-      <div className="max-w-xl mx-auto bg-white shadow-md rounded-lg p-8 text-center">
-        <h1 className="text-3xl font-bold text-gray-800 mb-6">My Profile</h1>
-
-        <img
-          src={preview || user.image || "https://via.placeholder.com/120"}
-          alt="Avatar"
-          className="w-40 h-40 rounded-lg object-cover border-2 border-indigo-600 shadow mx-auto"
-        />
-
-        <label className="mt-4 cursor-pointer text-indigo-600 font-medium hover:underline block">
-          Change Photo
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleImageChange}
-            className="hidden"
-          />
-        </label>
-
-        <p className="mt-6 text-gray-700 text-lg font-semibold">{user.name}</p>
-        <p className="text-gray-500">{user.email}</p>
-
-        {/* created date */}
-        <p className="text-gray-500">
-          Created at: {user.createdAt && user.createdAt.split("T")[0]}
-        </p>
-      </div>
-
-      <div className="mt-12">
-  <h2 className="text-2xl font-bold mb-6 text-gray-800">Order History</h2>
-
-  {orders.length === 0 ? (
-    <p className="text-gray-500">You haven't placed any orders yet.</p>
-  ) : (
-    <div className="space-y-6">
-      {orders.map((order) => (
-        <div
-          key={order._id}
-          className="bg-white shadow-md rounded-lg p-6 border"
-        >
-          {/* Order Header */}
-          <div className="flex justify-between items-center border-b pb-3 mb-4">
-            <div>
-              <p className="text-sm text-gray-500">Order ID</p>
-              <p className="font-semibold">{order._id}</p>
-            </div>
-
-            <div>
-              <p className="text-sm text-gray-500">Date</p>
-              <p className="font-semibold">
-                {order.createdAt.split("T")[0]}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm text-gray-500">Payment</p>
-              <p className="font-semibold">{order.paymentMethod}</p>
-            </div>
-
-            <div>
-              <span
-                className={`px-3 py-1 text-sm rounded-full font-medium
-                ${
-                  order.status === "Delivered"
-                    ? "bg-green-100 text-green-700"
-                    : order.status === "Shipped"
-                    ? "bg-blue-100 text-blue-700"
-                    : "bg-yellow-100 text-yellow-700"
-                }`}
-              >
-                {order.status}
-              </span>
-            </div>
-          </div>
-
-          {order.paymentStatus === "Awaiting" && <a className="text-indigo-700 underline" href={"/cart/review?order=" + order._id}>Resume payment</a>}
-          {/* Order Items */}
-          <div className="space-y-4">
-            {order.items.map((item) => (
-              <div
-                key={item._id}
-                className="flex items-center gap-4"
-              >
-                <img
-                  src={item.product?.image}
-                  alt={item.product?.title || "Unavailable product"}
-                  className="w-16 h-16 object-cover rounded-md border"
-                />
-
-                <div className="flex-1">
-                  <p className="font-semibold text-gray-800">
-                    {item.product?.title || "Unavailable product"}
-                  </p>
-                  <p className="text-gray-500 text-sm">
-                    Qty: {item.qty} {[item.size, item.color].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-
-                <p className="font-semibold text-indigo-600">
-                  ₹{item.price}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Total */}
-          <div className="flex justify-end border-t pt-3 mt-4">
-            <p className="text-lg font-bold text-gray-800">
-              Total: ₹{order.total}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
-  )}
-</div>
-    </div>
-  );
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const badges = {
+  Delivered: "bg-emerald-50 text-emerald-800",
+  Shipped: "bg-blue-50 text-blue-800",
+  Confirmed: "bg-indigo-50 text-indigo-800",
+  Cancelled: "bg-rose-50 text-rose-800",
 };
 
-export default Profile;
+function Account() {
+  const { user, updateImage } = useContext(AuthContext);
+  const [profile, setProfile] = useState(user);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(apiUrl.GetProfile, { signal: controller.signal })
+      .then(({ data }) => setProfile(data))
+      .catch(() => {
+        if (!controller.signal.aborted) showErrorToast("Couldn’t refresh your profile. Showing saved details.");
+      });
+    return () => controller.abort();
+  }, [user]);
+
+  async function changePhoto(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024)
+      return showErrorToast("Choose a JPG, PNG or WebP image up to 2 MB.");
+    const body = new FormData();
+    body.append("uploadImage", file);
+    setUploading(true);
+    try {
+      const { data } = await api.post(apiUrl.ChangePhoto, body);
+      updateImage(data.updatedImage);
+      setProfile(previous => ({ ...previous, image: data.updatedImage }));
+      showSuccessToast("Profile photo updated");
+    } catch {
+      showErrorToast("Couldn’t update your photo. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <aside className="rounded-2xl border border-slate-200 overflow-hidden lg:sticky lg:top-20">
+      <div className="bg-indigo-50 h-20 relative overflow-hidden" aria-hidden="true">
+        <div className="absolute rounded-full size-64 -right-12 -top-28 border-[38px] border-indigo-200/70" />
+        <div className="absolute rounded-full size-48 -left-12 -top-20 border-[28px] border-white/60" />
+      </div>
+      <div className="px-5 pb-6 text-center">
+        <div className="relative mx-auto -mt-12 size-24 rounded-full border-4 border-white bg-indigo-600 text-white grid place-items-center text-3xl font-semibold overflow-hidden">
+          {profile.image ? <img src={profile.image} alt="Profile" className="size-full object-cover" /> : profile.name?.[0]?.toUpperCase()}
+        </div>
+        <h2 className="font-bold text-lg mt-3 break-words">{profile.name}</h2>
+        <p className="text-slate-600 break-all mt-1">{profile.email}</p>
+        {profile.createdAt && <p className="mt-1 text-xs text-slate-500">Member since {date.format(new Date(profile.createdAt))}</p>}
+        <label className="inline-flex items-center gap-2 border border-indigo-200 px-4 py-2 text-indigo-700 mt-5 rounded-lg cursor-pointer hover:bg-indigo-50 focus-within:ring-2 font-semibold">
+          <Camera size={16} />{uploading ? "Uploading…" : "Change photo"}
+          <input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={changePhoto} />
+        </label>
+        <p className="mt-2 text-xs text-slate-500">JPG, PNG or WebP · Up to 2 MB</p>
+      </div>
+      <nav aria-label="Account links" className="border-t border-slate-200 p-2">
+        {[[<Heart size={18} />, "My wishlist", "/wishlist"], [<LifeBuoy size={18} />, "Contact support", "/contact"]].map(([icon, text, to]) => (
+          <Link key={to} to={to} className="flex items-center gap-3 p-3 rounded-lg hover:bg-indigo-50 font-medium">
+            <span className="text-indigo-600">{icon}</span>{text}<ChevronRight size={16} className="ml-auto text-slate-500" />
+          </Link>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+function OrderCard({ order }) {
+  const { address, items, status, paymentStatus, paymentMethod } = order;
+  const delivery = [address?.street, address?.city, address?.state, address?.pincode].filter(Boolean).join(", ");
+  return (
+    <article className="border border-slate-200 rounded-2xl overflow-hidden">
+      <header className="flex flex-wrap gap-2 items-center justify-between bg-slate-50 px-4 sm:px-5 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h3 className="font-semibold">Order #{order._id.slice(-8).toUpperCase()}</h3>
+          <span className="text-slate-600 text-xs">{date.format(new Date(order.createdAt))}</span>
+        </div>
+        <span className={"rounded-full text-xs font-semibold px-3 py-1 " + (badges[status] || "bg-amber-100 text-amber-900")}>{status}</span>
+      </header>
+      <div className="px-4 sm:px-5 divide-y divide-slate-100">
+        {items.map(item => (
+          <div key={item._id} className="flex items-center gap-3 sm:gap-4 py-4">
+            <div className="rounded-xl size-14 sm:size-16 bg-slate-50 grid place-items-center shrink-0">
+              {item.product?.image ? <img src={item.product.image} loading="lazy" alt="" className="size-14 object-contain mix-blend-multiply" /> :
+                <Package className="text-slate-400" />}
+            </div>
+            <div className="flex-1 min-w-0 break-words">
+              {item.product ? <Link className="font-semibold hover:text-indigo-700" to={"/product/" + item.product._id}>{item.product.title}</Link> : "Unavailable product"}
+              <p className="text-xs mt-1 text-slate-600 capitalize">{["Qty " + item.qty, item.size, item.color].filter(Boolean).join(" · ")}</p>
+            </div>
+            <span className="font-medium">{rupees.format(item.price * item.qty)}</span>
+          </div>
+        ))}
+        <details className="group py-4">
+          <summary className="flex items-center justify-between cursor-pointer gap-2">
+            <span className="flex items-center gap-1 text-indigo-700 font-medium">Details <ChevronDown size={16} className="group-open:rotate-180" /></span>
+            <span>Total <strong className="ml-1 text-base">{rupees.format(order.total)}</strong></span>
+          </summary>
+          <div className="mt-4 text-slate-600 space-y-2 break-words">
+            <p>Order ID · {order._id}</p>
+            <p>Payment · {paymentMethod === "COD" ? "Cash on delivery" : paymentMethod === "ONLINE" ? "Online" : paymentMethod} {paymentStatus && " · " + paymentStatus}</p>
+            {delivery && <p>Delivery · {delivery}</p>}
+            {order.discount > 0 && <p className="text-emerald-700">Discount {order.coupon} · −{rupees.format(order.discount)}</p>}
+          </div>
+        </details>
+        {paymentStatus === "Awaiting" && <div className="py-4">
+          <Link className="inline-block bg-indigo-600 text-white rounded-lg px-4 py-2 font-semibold" to={"/cart/review?order=" + order._id}>Resume payment</Link>
+        </div>}
+      </div>
+    </article>
+  );
+}
+
+function OrderHistory() {
+  const [orders, setOrders] = useState(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(apiUrl.GetOrders, { signal: controller.signal })
+      .then(({ data }) => setOrders(data))
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const term = query.trim().replace(/^#/, "").toLowerCase();
+  const results = orders?.filter(order => (!status || order.status === status) &&
+    (order._id.includes(term) || order.items.some(item => item.product?.title.toLowerCase().includes(term))));
+
+  return (
+    <section aria-label="Order history" className="min-w-0">
+      <h2 className="text-lg font-bold mb-4">Order history {orders && <span className="font-normal text-sm text-slate-500">({orders.length})</span>}</h2>
+      {error ? <p role="alert">Couldn’t load orders. <button className="text-indigo-700 underline cursor-pointer" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Try again</button></p>
+        : !orders ? <p role="status">Loading orders…</p>
+        : !orders.length ? (
+          <div className="text-center border border-slate-200 rounded-2xl px-5 py-16">
+            <ShoppingBag className="mx-auto text-indigo-600 mb-4" size={34} />
+            <h3 className="text-base font-semibold">No orders yet</h3>
+            <p className="text-slate-600 mt-2">Your purchases and payment details will appear here.</p>
+            <Link className="inline-block rounded-lg bg-indigo-600 text-white px-5 py-3 mt-5 font-semibold" to="/products">Browse products</Link>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <label className="flex items-center gap-2 px-3 h-11 border border-slate-300 rounded-xl sm:flex-1 min-w-0 focus-within:ring-2 focus-within:ring-indigo-500">
+                <Search size={18} className="text-slate-500" />
+                <input type="search" aria-label="Search orders" placeholder="Search by order ID or product" className="min-w-0 flex-1 outline-none text-base sm:text-sm"
+                  value={query} onChange={e => setQuery(e.target.value)} />
+              </label>
+              <select aria-label="Order status" className="h-11 rounded-xl border border-slate-300 px-3 bg-white" value={status} onChange={e => setStatus(e.target.value)}>
+                <option value="">All statuses</option>
+                {[...new Set(orders.map(order => order.status))].map(value => <option key={value}>{value}</option>)}
+              </select>
+            </div>
+            {!results.length && <p role="status">No matching orders. <button className="text-indigo-700 cursor-pointer underline" onClick={() => { setQuery(""); setStatus(""); }}>Clear filters</button></p>}
+            {results.map(order => <OrderCard key={order._id} order={order} />)}
+          </div>
+        )}
+    </section>
+  );
+}
+
+export default function Profile() {
+  return (
+    <main className="max-w-6xl mx-auto px-4 sm:px-7 py-6 sm:py-9 text-sm text-slate-950 min-h-[70vh]">
+      <h1 className="text-2xl xl:text-[28px] tracking-tight font-bold mb-6">My profile</h1>
+      <div className="grid lg:grid-cols-[290px_1fr] gap-7 lg:gap-10 items-start">
+        <Account />
+        <OrderHistory />
+      </div>
+    </main>
+  );
+}
