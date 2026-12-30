@@ -11,7 +11,7 @@ import {
   showSuccessToast,
 } from "../../components/Toaster";
 
-import ProductHero from "./ProductHero";
+import { indexCatalog } from "./discovery";
 import ProductFilter from "./ProductFilter";
 import ProductCard from "./ProductCard";
 
@@ -30,7 +30,8 @@ const Products = () => {
 
   const [selectedCategories, setSelectedCategories] = useState([]);
 
-  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [query, setQuery] = useState("");
+  const catalog = useMemo(() => indexCatalog(products), [products]);
 
   const [minPrice, setMinPrice] = useState(0);
 
@@ -56,7 +57,6 @@ const Products = () => {
 
       setProducts(res.data);
 
-      setFilteredProducts(res.data);
 
       const uniqueCategories = [
         ...new Set(res.data.map((item) => item.category)),
@@ -137,8 +137,8 @@ const Products = () => {
 
   // ---------------- FILTER + SORT ----------------
 
-  useEffect(() => {
-    let filtered = [...products];
+  const filteredProducts = useMemo(() => {
+    let filtered = catalog.search(query);
 
     // CATEGORY
 
@@ -187,9 +187,10 @@ const Products = () => {
         break;
     }
 
-    setFilteredProducts(filtered);
+    return filtered;
   }, [
-    products,
+    catalog,
+    query,
     selectedCategories,
     minPrice,
     maxPrice,
@@ -284,7 +285,17 @@ const Products = () => {
 
         {/* Products */}
 
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
+          <label className="block mb-5 font-semibold text-gray-900">
+            Smart search
+            <input
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Try “perfume under ₹150”"
+              className="mt-2 w-full rounded-xl border border-indigo-200 bg-white px-4 py-3 font-normal focus:ring-2 focus:ring-indigo-500"
+            />
+          </label>
 
           {/* Toolbar */}
 
@@ -296,7 +307,7 @@ const Products = () => {
                 Our Products
               </h2>
 
-              <p className="text-gray-500 mt-1">
+              <p aria-live="polite" className="text-gray-500 mt-1">
                 Showing{" "}
                 <span className="font-semibold text-indigo-600">
                   {filteredProducts.length}
@@ -330,7 +341,7 @@ const Products = () => {
               </h3>
 
               <p className="text-gray-500 mt-3">
-                Try changing your filters.
+                Try changing your search or filters.
               </p>
 
             </div>

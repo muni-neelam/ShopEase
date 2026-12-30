@@ -5,6 +5,7 @@ import { showErrorToast, showSuccessToast } from "../../components/Toaster";
 import apiUrl from "../../../apiUrl.json";
 import { CartContext } from "../../context/CartContext";
 import Loader from "../../components/Loader";
+import { indexCatalog } from "./discovery";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -18,29 +19,26 @@ const ProductDetail = () => {
   const [selectedColor, setSelectedColor] = useState("");
 
   useEffect(() => {
-    fetchProduct();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    setLoading(true);
+    setSimilar([]);
+    api.get(`${apiUrl.GetProducts}/${id}`, options).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      setProduct(data);
+      setSelectedImage(data.image);
+      setLoading(false);
+      api.get(apiUrl.GetProducts, options).then(all => {
+        if (!controller.signal.aborted) setSimilar(indexCatalog(all.data).similar(data));
+      }).catch(error => { if (!controller.signal.aborted) console.warn('Recommendations unavailable', error.message); });
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setProduct(null);
+      setLoading(false);
+    });
+    return () => controller.abort();
   }, [id]);
 
-  // Function to fetch product details
-  const fetchProduct = async () => {
-    try {
-      const res = await api.get(`${apiUrl.GetProducts}/${id}`);
-      setProduct(res.data);
-
-      setSelectedImage(res.data.image);
-
-      const all = await api.get(apiUrl.GetProducts);
-      const filtered = all.data.filter(
-        (p) => p.category === res.data.category && p._id !== res.data._id,
-      );
-
-      setSimilar(filtered);
-      setLoading(false);
-    } catch (err) {
-      console.log(err);
-      setLoading(false);
-    }
-  };
 
   // Function to add product to cart
   const addToCart = async () => {
