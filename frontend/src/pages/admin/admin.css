@@ -17,9 +17,11 @@
 .ad-link:hover {text-decoration:underline}
 .ad-input {display:block;border:1px solid #cbd2e1;border-radius:9px;margin-top:5px;padding:10px 12px;width:100%;min-width:0}
 .admin dialog {max-height:90dvh}
+.ad-mark {display:none}
 @media(min-width:1024px){
   .admin.compact {--side:72px}
-  .admin.compact .ad-side span {display:none}
+  .admin.compact .ad-side span,.admin.compact .ad-side small {display:none}
+  .admin.compact .ad-mark {display:block}
 }
 @media(max-width:1023px){
   .ad-body {margin-left:0}

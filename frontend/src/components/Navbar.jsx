@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Heart, Menu, ShoppingBag, X } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
 import { CartContext } from "../context/CartContext";
+import BrandLogo from "./BrandLogo";
 
 const links = [["/", "Home"], ["/products", "Products"], ["/about", "About"], ["/contact", "Contact"]];
 
@@ -19,15 +20,15 @@ export default function Navbar() {
     <nav aria-label="Main" className="sticky top-0 z-50 bg-white border-b border-gray-200 text-gray-950 text-sm"
       onKeyDown={e => { if (e.key === "Escape") close(); }}
       onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}>
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-7 xl:px-10 flex flex-wrap items-center justify-between gap-y-3 gap-x-5 xl:gap-x-12 py-3 lg:py-0 lg:min-h-16">
-        <Link to="/" onClick={close} className="flex items-center gap-2 text-xl lg:text-2xl font-bold tracking-tight">
-          <ShoppingBag className="text-indigo-600 size-6" strokeWidth={2.4} />ShopEase
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-7 xl:px-10 flex items-center justify-between gap-3 xl:gap-x-12 min-h-16 py-1">
+        <Link to="/" onClick={close} className="min-w-0 w-36 sm:w-40">
+          <BrandLogo />
         </Link>
         <div className="hidden lg:flex gap-6 xl:gap-9 font-semibold">
           {links.map(([to, label]) => <NavLink key={to} to={to} onClick={close}
             className="py-4 border-b-2 border-transparent aria-[current=page]:border-indigo-600 aria-[current=page]:text-indigo-600 hover:text-indigo-600">{label}</NavLink>)}
         </div>
-        <div className="flex items-center gap-3 sm:gap-6">
+        <div className="flex shrink-0 items-center gap-3 sm:gap-6">
           <Link to="/wishlist" aria-label="Wishlist" onClick={close} className="hover:text-indigo-600">
             <Heart size={21} className={pathname === "/wishlist" ? "fill-indigo-600 text-indigo-600" : ""} />
           </Link>

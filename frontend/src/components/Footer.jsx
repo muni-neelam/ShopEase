@@ -1,4 +1,4 @@
-import React from "react";
+import BrandLogo from "./BrandLogo";
 import { Link } from "react-router-dom";
 import { FaFacebookF, FaTwitter, FaInstagram } from "react-icons/fa";
 
@@ -8,8 +8,10 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-10">
 
         {/* Brand */}
-        <div>
-          <h2 className="text-2xl font-bold text-white mb-3">ShopEase</h2>
+        <div className="col-span-2 sm:col-span-1">
+          <Link to="/" className="block w-44 max-w-full rounded-xl bg-white px-3 py-1 mb-3">
+            <BrandLogo />
+          </Link>
           <p className="text-gray-400 text-sm leading-relaxed">
             Your trusted online shopping destination.
             Discover best deals, quality products, and fast delivery.
