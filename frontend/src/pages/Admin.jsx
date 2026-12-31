@@ -1,6 +1,8 @@
+import Loader from "../components/Loader";
 import { createElement, useContext, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LayoutDashboard, Box, ShoppingCart, Users, Tags, Ticket, Sparkles, Settings, Store, ShoppingBag, Bell, Search, Download, Menu, X, CalendarDays, RefreshCw, PanelLeft, LogOut } from "lucide-react";
+import { LayoutDashboard, Box, ShoppingCart, Users, Tags, Ticket, Sparkles, Settings, Store, Bell, Search, Download, Menu, X, CalendarDays, RefreshCw, PanelLeft, LogOut } from "lucide-react";
+import BrandLogo from "../components/BrandLogo";
 import { AuthContext } from "../context/AuthContext";
 import api from "../services/api";
 import Records from "./AdminRecords";
@@ -70,9 +72,10 @@ export default function Admin() {
   return <div className={"admin min-h-screen bg-[#f5f6fb] text-[#131733] text-sm "+(compact?"compact ":"")+(drawer?"drawer":"")}>
     {drawer && <button className="fixed inset-0 bg-black/30 z-40 lg:hidden" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
     <aside className="ad-side">
-      <button className="flex gap-3 items-center text-left mx-2 mb-7" aria-label="ShopEase dashboard" onClick={()=>go("dashboard")}>
-        <ShoppingBag size={32} className="text-indigo-600"/>
-        <span className="font-bold text-xl tracking-tight">ShopEase<small className="block text-xs tracking-widest text-slate-500">ADMIN</small></span>
+      <button className="flex flex-col items-center mx-2 mb-5" aria-label="ShopEase dashboard" onClick={()=>go("dashboard")}>
+        <BrandLogo className="w-40"/>
+        <small className="text-xs tracking-widest font-semibold text-slate-500">ADMIN</small>
+        <img className="ad-mark" src="/shopease.svg" alt="" width="32" height="32"/>
       </button>
       <nav aria-label="Store management" className="space-y-1">{nav.slice(0,-1).map(navigation)}</nav>
       <div className="mt-auto pt-6"><hr className="border-slate-200 mb-2"/>{navigation(nav.at(-1))}
@@ -117,7 +120,7 @@ export default function Admin() {
           {tab==="dashboard" && <button className="ad-btn primary" disabled={!data} onClick={()=>download(data)}><Download size={17}/>Download report</button>}
         </div>
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        {tab==="dashboard" ? data ? <Overview data={data} go={go}/> : !error && <p role="status">Loading dashboard…</p> :
+        {tab==="dashboard" ? data ? <Overview data={data} go={go}/> : !error && <Loader label="Loading dashboard..."/> :
           ["products","orders","customers"].includes(tab) ?
             <Records key={params.toString()+reload} tab={tab} initial={Object.fromEntries(params)} threshold={threshold} changed={refresh}/> :
             <Tools key={tab+days+"-"+reload} tab={tab} go={go} days={days} threshold={threshold}

@@ -1,3 +1,5 @@
+import { confirmAction } from "../../components/feedback";
+import Loader from "../../components/Loader";
 import { useState,useEffect } from "react";
 import { Sparkles } from "lucide-react";
 import api from "../../services/api";
@@ -71,11 +73,12 @@ export default function Tools({tab,go,days,threshold,save}) {
     </>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {message && <p role="status" className="whitespace-pre-line bg-indigo-50 p-4 rounded-xl leading-7">{message}</p>}
-    {busy && tab!=="insights" && <p>Loading…</p>}
+    {busy && tab!=="insights" && <Loader/>}
     {rows.map(row=>tab==="categories" ?
-      <form key={row._id} className="flex gap-3 items-center flex-wrap border-t border-slate-200 pt-4" onSubmit={e=>{
+      <form key={row._id} className="flex gap-3 items-center flex-wrap border-t border-slate-200 pt-4" onSubmit={async e=>{
         e.preventDefault();
-        if(window.confirm("Rename "+row._id+" on "+row.products+" products?")) submit("patch",{from:row._id,to:e.currentTarget.elements.category.value});
+        const to = e.currentTarget.elements.category.value;
+        if (await confirmAction({title:"Rename category?", description:"Rename "+row._id+" to "+to+" on "+row.products+" products?", action:"Rename"})) submit("patch",{from:row._id,to});
       }}>
         <div className="flex-1 min-w-32"><strong>{row._id || "Uncategorized"}</strong><p>{row.products} products · {row.units} units</p></div>
         {row._id && <>

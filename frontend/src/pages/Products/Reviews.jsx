@@ -1,9 +1,9 @@
+import Loader from "../../components/Loader";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquare, Star } from "lucide-react";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
-import { showErrorToast, showSuccessToast } from "../../components/Toaster";
 
 export default function Reviews({ product, setProduct, user }) {
   const [reviews, setReviews] = useState([]);
@@ -25,11 +25,13 @@ export default function Reviews({ product, setProduct, user }) {
     return () => controller.abort();
   }, [url, page, refresh]);
 
+  const [message, setMessage] = useState(null);
   async function submit(event) {
     event.preventDefault();
+    setMessage(null);
     const form = event.currentTarget;
     const fields = new FormData(form);
-    if (!fields.get("comment").trim()) return showErrorToast("Enter a review.");
+    if (!fields.get("comment").trim()) return setMessage({error:true,text:"Enter a review."});
     setBusy(true);
     try {
       const { data } = await api.put(url, { rating: Number(fields.get("rating")), comment: fields.get("comment") });
@@ -37,9 +39,9 @@ export default function Reviews({ product, setProduct, user }) {
       setPage(1);
       setRefresh(value => value + 1);
       form.reset();
-      showSuccessToast("Review saved");
+      setMessage({text:"Review saved"});
     } catch (err) {
-      showErrorToast(err.response?.data?.message || "Unable to save review");
+      setMessage({error:true,text:err.response?.data?.message || "Unable to save review"});
     } finally {
       setBusy(false);
     }
@@ -49,7 +51,7 @@ export default function Reviews({ product, setProduct, user }) {
     <section id="reviews" className="mt-10 border-y border-slate-200 py-8 grid md:grid-cols-[1.2fr_1fr] gap-7 lg:gap-16 scroll-mt-20">
       <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight mb-4">Customer reviews <span className="text-slate-500 font-normal text-sm">({product.reviewCount})</span></h2>
-        {loading ? <p role="status">Loading reviews…</p> : failed ?
+        {loading ? <Loader label="Loading reviews..."/> : failed ?
           <button onClick={() => setRefresh(value => value + 1)} className="text-indigo-700 underline">Reviews unavailable. Try again</button> :
           !reviews.length ? (
             <div className="flex gap-4 items-center py-4">
@@ -93,6 +95,7 @@ export default function Reviews({ product, setProduct, user }) {
             <span className="text-xs text-slate-500">Saving updates your previous review.</span>
             <button disabled={busy} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl px-5 py-3">{busy ? "Saving…" : "Save review"}</button>
           </div>
+        {message && <p role={message.error ? "alert" : "status"} className={message.error ? "text-rose-700" : "text-emerald-700"}>{message.text}</p>}
         </form> : <Link className="text-indigo-700 font-semibold" to="/signin">Sign in to write a review</Link>}
       </div>
     </section>

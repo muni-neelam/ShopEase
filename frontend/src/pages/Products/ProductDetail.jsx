@@ -1,14 +1,14 @@
+import CartLabel from "../../components/CartLabel";
 import { historyFor } from "./shopping";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowRight, Banknote, Check, Heart, ImageOff, Link2, Minus, Plus,
   ShoppingBag, Star, Truck, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import api from "../../services/api";
-import { showErrorToast, showSuccessToast } from "../../components/Toaster";
+import { notifyError, notifySuccess, cartAdded } from "../../components/feedback";
 import apiUrl from "../../../apiUrl.json";
-import { CartContext } from "../../context/CartContext";
 import Reviews from "./Reviews";
 import useWishlist from "./useWishlist";
 import Loader from "../../components/Loader";
@@ -88,7 +88,6 @@ function Options({ label, values, selected, choose }) {
 
 function Purchase({ product, user }) {
   const navigate = useNavigate();
-  const { fetchCartCount } = useContext(CartContext);
   const [size, setSize] = useState(product.sizes[0]);
   const [color, setColor] = useState(product.colors[0]);
   const [qty, setQty] = useState(1);
@@ -97,16 +96,15 @@ function Purchase({ product, user }) {
   const available = stock > 0;
 
   async function purchase(instant) {
-    if (!user) return showErrorToast("Sign in to continue shopping");
+    if (!user) return notifyError("Sign in to continue shopping");
     setPending(instant ? "buy" : "cart");
     try {
       const { data } = await api.post(instant ? apiUrl.BuyNow : apiUrl.AddToCart, { productId: _id, qty, size, color });
       if (instant) return navigate("/cart/address?buy=" + data.buy);
-      fetchCartCount();
-      showSuccessToast(<a href="/cart">Added to cart · <span className="underline">View cart</span></a>);
+      cartAdded(data, _id, size, color);
     } catch (err) {
       if (err.response?.data?.orderId) return navigate("/cart/review?order=" + err.response.data.orderId);
-      showErrorToast(err.response?.data?.message || "Couldn’t add this product");
+      notifyError(err.response?.data?.message || "Couldn’t add this product");
     } finally {
       setPending("");
     }
@@ -115,9 +113,9 @@ function Purchase({ product, user }) {
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.origin + "/product/" + _id);
-      showSuccessToast("Product link copied");
+      notifySuccess("Product link copied");
     } catch {
-      showErrorToast("Copy the product URL from your browser.");
+      notifyError("Copy the product URL from your browser.");
     }
   }
 
@@ -154,10 +152,10 @@ function Purchase({ product, user }) {
         <div className="grid grid-cols-2 gap-3 font-semibold">
           <button onClick={() => purchase(false)} disabled={!available}
             className="flex items-center justify-center gap-2 border border-indigo-600 text-indigo-700 rounded-xl h-12 hover:bg-indigo-50">
-            <ShoppingBag size={17} />{pending === "cart" ? "Adding…" : "Add to cart"}
+            <CartLabel id={_id} pending={pending === "cart"}><ShoppingBag size={17}/>Add to cart</CartLabel>
           </button>
           <button disabled={!available} onClick={() => purchase(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12">{pending === "buy" ? "Opening…" : "Buy now"}</button>
+            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12">{pending === "buy" ? <Loader inline label="Opening checkout"/> : "Buy now"}</button>
         </div>
       </fieldset>
       <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-600">
@@ -194,7 +192,7 @@ function ProductPage({ id }) {
   }, [id]);
 
   if (error) return <main className="text-center py-24"><h1 className="mb-4 font-bold text-xl">{error}</h1><Link to="/products" className="text-indigo-700">Browse products</Link></main>;
-  if (!product) return <Loader />;
+  if (!product) return <Loader kind="products"/>;
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-7 xl:px-10 py-6 lg:py-10 text-sm text-slate-950 [&_button:enabled]:cursor-pointer [&_button:disabled]:opacity-40">

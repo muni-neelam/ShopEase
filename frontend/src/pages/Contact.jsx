@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CheckCircle2, Mail, MapPin, Phone, Send } from "lucide-react";
@@ -125,7 +126,7 @@ export default function Contact() {
             })}
             {status === "failed" && <p role="alert" className="text-red-700">We couldn’t send your message. Please try again or contact us by email.</p>}
             <button className="flex gap-2 justify-center items-center bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 h-11 rounded-xl cursor-pointer w-full sm:w-auto disabled:opacity-60">
-              {sending ? "Sending…" : "Send message"} <Send size={16} />
+              {sending ? <Loader inline label="Sending message"/> : <>Send message <Send size={16}/></>}
             </button>
           </fieldset>
         </form>

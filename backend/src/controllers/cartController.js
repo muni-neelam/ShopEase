@@ -55,6 +55,14 @@ function update(instant) {
 exports.addToCart = update(false);
 exports.buyNow = update(true);
 
+exports.removeCoupon = action(async (req, res) => {
+  const cart = await Cart.findOne({ user: req.user.id });
+  if (!cart || cart.pendingOrder) return res.status(409).json({ message: "Cart unavailable" });
+  cart.coupon = undefined;
+  await cart.save();
+  res.json({ success: true });
+});
+
 exports.removeFromCart = action(async (req, res) => {
   const cart = await Cart.findOne({ user: req.user.id });
   if (!cart || cart.pendingOrder) return res.status(409).json({ message: "Cart unavailable" });

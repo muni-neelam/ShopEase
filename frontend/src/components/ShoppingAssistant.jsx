@@ -1,8 +1,9 @@
+import { cartAdded } from "./feedback";
+import Loader from "../components/Loader";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Sparkles, Send, X, RotateCcw, ShoppingCart } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
-import { CartContext } from "../context/CartContext";
 import api from "../services/api";
 import urls from "../../apiUrl.json";
 import { account, answer, money } from "../pages/Products/shopping";
@@ -17,7 +18,6 @@ function restore(key) {
 }
 
 function Suggestion({product,user,close}) {
-  const {fetchCartCount} = useContext(CartContext);
   const [feedback,setFeedback] = useState("");
   const [busy,setBusy] = useState(false);
   const path = "/product/" + product._id;
@@ -25,9 +25,9 @@ function Suggestion({product,user,close}) {
   async function add() {
     setBusy(true);
     try {
-      await api.post(urls.AddToCart,{productId:product._id,qty:1});
-      fetchCartCount();
-      setFeedback("Added to cart");
+      const {data} = await api.post(urls.AddToCart,{productId:product._id,qty:1});
+      close();
+      cartAdded(data, product._id);
     } catch (err) { setFeedback(err.response?.data?.message || "Could not add item."); }
     finally { setBusy(false); }
   }
@@ -42,7 +42,7 @@ function Suggestion({product,user,close}) {
         options || !user ? <Link onClick={close} to={options ? path : "/signin"} state={options ? null : {from:{pathname:path}}}
           className="text-xs font-semibold text-indigo-700">{options ? "Options" : "Sign in"}</Link> :
         <button aria-label={"Add " + product.title + " to cart"} onClick={add} disabled={busy}
-          className="p-2 rounded-lg bg-indigo-50 text-indigo-700 disabled:opacity-50"><ShoppingCart size={17}/></button>}
+          className="p-2 rounded-lg bg-indigo-50 text-indigo-700 disabled:opacity-50">{busy ? <Loader inline kind="cart"/> : <ShoppingCart size={17}/>}</button>}
     </div>
     {feedback && <p role="status" className="mt-1 text-xs">{feedback}</p>}
   </div>;
@@ -129,9 +129,9 @@ function Chat({user}) {
               return item && <Suggestion key={id} product={item} user={user} close={close}/>;
             })}
           </div>)}
-          {pending && <p role="status">{pending}<br/>Checking the catalog…</p>}
+          {pending && <p role="status">{pending}<br/><Loader inline/> Checking the catalog...</p>}
           {error ? <button className="underline" onClick={reload}>Couldn’t load products. Retry</button> :
-            !products && <p>Loading catalog…</p>}
+            !products && <Loader kind="products"/>}
         </div>
         <div className="p-3 border-t border-slate-100">
           <div className="flex flex-wrap gap-1.5 mb-3">{prompts.map(q=><button key={q} disabled={!!pending || !products}
@@ -141,7 +141,6 @@ function Chat({user}) {
               placeholder="Ask about products…" className="min-w-0 flex-1 border border-slate-300 rounded-xl px-3 focus:outline-indigo-600"/>
             <button aria-label="Send message" disabled={!products || !!pending || !input.trim()} className="bg-indigo-600 text-white rounded-xl p-3 disabled:opacity-40"><Send size={18}/></button>
           </form>
-          <p className="text-xs text-slate-500 mt-2">Chat is shared with Groq when enabled. Avoid personal details.</p>
         </div>
       </div>
     </dialog>

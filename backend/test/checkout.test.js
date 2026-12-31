@@ -44,6 +44,16 @@ test("checkout with isolated MongoDB", async t => {
   await Promise.all(Object.values(mongoose.models).map(model => model.init()));
   const coupon = { coupon: "shopeasefirst", subtotal: 100000 };
 
+  await t.test("removing a coupon clears the saved discount and keeps cart items", async () => {
+    const { user } = await shopper();
+    assert.equal((await call(controller.applyCoupon, user, coupon)).data.discount, 200);
+    assert.equal((await call(require("../src/controllers/cartController").removeCoupon, user)).code, 200);
+    const cart = await Cart.findOne({ user });
+    assert.equal(cart.coupon, undefined);
+    assert.equal(cart.items.length, 1);
+    assert.equal((await call(controller.review, user)).data.discount, 0);
+  });
+
   await t.test("rejects fake subtotal, invalid quantities and payment details", async () => {
     const { user } = await shopper(99);
     assert.equal((await call(controller.applyCoupon, user, coupon)).code, 409);

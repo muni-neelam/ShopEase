@@ -1,10 +1,11 @@
+import Loader from "../components/Loader";
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, ChevronDown, ChevronRight, Heart, LifeBuoy, Package, Search, ShoppingBag } from "lucide-react";
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import { AuthContext } from "../context/AuthContext";
-import { showErrorToast, showSuccessToast } from "../components/Toaster";
+import { notifyError, notifySuccess } from "../components/feedback";
 
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -25,7 +26,7 @@ function Account() {
     api.get(apiUrl.GetProfile, { signal: controller.signal })
       .then(({ data }) => setProfile(data))
       .catch(() => {
-        if (!controller.signal.aborted) showErrorToast("Couldn’t refresh your profile. Showing saved details.");
+        if (!controller.signal.aborted) notifyError("Couldn’t refresh your profile. Showing saved details.");
       });
     return () => controller.abort();
   }, [user]);
@@ -35,7 +36,7 @@ function Account() {
     event.target.value = "";
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024)
-      return showErrorToast("Choose a JPG, PNG or WebP image up to 2 MB.");
+      return notifyError("Choose a JPG, PNG or WebP image up to 2 MB.");
     const body = new FormData();
     body.append("uploadImage", file);
     setUploading(true);
@@ -43,9 +44,9 @@ function Account() {
       const { data } = await api.post(apiUrl.ChangePhoto, body);
       updateImage(data.updatedImage);
       setProfile(previous => ({ ...previous, image: data.updatedImage }));
-      showSuccessToast("Profile photo updated");
+      notifySuccess("Profile photo updated");
     } catch {
-      showErrorToast("Couldn’t update your photo. Please try again.");
+      notifyError("Couldn’t update your photo. Please try again.");
     } finally {
       setUploading(false);
     }
@@ -150,7 +151,7 @@ function OrderHistory() {
     <section aria-label="Order history" className="min-w-0">
       <h2 className="text-lg font-bold mb-4">Order history {orders && <span className="font-normal text-sm text-slate-500">({orders.length})</span>}</h2>
       {error ? <p role="alert">Couldn’t load orders. <button className="text-indigo-700 underline cursor-pointer" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Try again</button></p>
-        : !orders ? <p role="status">Loading orders…</p>
+        : !orders ? <Loader label="Loading orders..."/>
         : !orders.length ? (
           <div className="text-center border border-slate-200 rounded-2xl px-5 py-16">
             <ShoppingBag className="mx-auto text-indigo-600 mb-4" size={34} />

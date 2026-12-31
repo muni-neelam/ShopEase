@@ -1,3 +1,4 @@
+import CartLabel from "../../components/CartLabel";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, ImageOff, Plus, Star } from "lucide-react";
@@ -46,7 +47,7 @@ export default function ProductCard({ product, liked, busy, toggle, addToCart, l
           <strong className="text-base sm:text-lg xl:text-xl tracking-tight">₹{currency.format(price)}</strong>
           <button onClick={add} disabled={!stock || pending}
             className="flex items-center justify-center gap-1 w-full sm:w-auto sm:min-w-20 min-h-9 px-3 text-sm font-semibold text-indigo-600 border border-indigo-600 rounded-lg hover:bg-indigo-600 hover:text-white disabled:opacity-50">
-            {!stock ? "Out of stock" : pending ? "Adding…" : options ? "Options" : <><Plus size={16} /> Add</>}
+            {!stock ? "Out of stock" : options ? "Options" : <CartLabel id={_id} pending={pending}><Plus size={16} /> Add</CartLabel>}
           </button>
         </div>
       </div>

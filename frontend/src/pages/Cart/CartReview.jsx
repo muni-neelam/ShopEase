@@ -4,7 +4,7 @@ import apiUrl from "../../../apiUrl.json";
 import CheckoutLayout, { CheckoutNotice, OrderItems } from "./CheckoutLayout";
 import { CheckCircle2, Clock, CreditCard, MapPin, XCircle } from "lucide-react";
 import Loader from "../../components/Loader";
-import { showErrorToast } from "../../components/Toaster";
+import { notifyError } from "../../components/feedback";
 import { Link, useLocation } from "react-router-dom";
 import { CartContext } from "../../context/CartContext";
 
@@ -80,6 +80,7 @@ const CartReview = () => {
       </CheckoutNotice>
     );
   }
+  if (busy) return <Loader kind="order"/>;
   if (!review) return <Loader />;
   const { payment, address, total, revision } = review;
 
@@ -96,7 +97,7 @@ const CartReview = () => {
       fetchCartCount();
       setConfirmed(data.orderId);
     } catch (err) {
-      showErrorToast(err.response?.data?.message || "Check your cart before retrying");
+      notifyError(err.response?.data?.message || "Check your cart before retrying");
       setBusy(false);
     }
   };

@@ -1,12 +1,13 @@
-import { useContext, useEffect, useState } from "react";
+import CartLabel from "../components/CartLabel";
+import Loader from "../components/Loader";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight, Check, Copy, CreditCard, Heart, Headphones, ImageOff, LayoutGrid,
   PackageCheck, Search, ShoppingCart, Star, TicketPercent, Truck,
 } from "lucide-react";
 import Banner from "../components/Banner";
-import { showErrorToast, showSuccessToast } from "../components/Toaster";
-import { CartContext } from "../context/CartContext";
+import { notifyError, cartAdded } from "../components/feedback";
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import useWishlist from "./Products/useWishlist";
@@ -57,7 +58,6 @@ function CategoryLinks() {
 
 function HomeCard({ product, wishlist, compact }) {
   const { saved, toggle, busy, user } = wishlist;
-  const { fetchCartCount } = useContext(CartContext);
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,16 +69,15 @@ function HomeCard({ product, wishlist, compact }) {
   async function purchase() {
     if (options) return navigate(url);
     if (!user && compact) return navigate("/signin");
-    if (!user) return showErrorToast("Sign in to add items to your cart");
+    if (!user) return notifyError("Sign in to add items to your cart");
     setAdding(true);
     try {
       const result = await api.post(compact ? apiUrl.BuyNow : apiUrl.AddToCart, { productId: _id, qty: 1 });
       if (compact) return navigate("/cart/address?buy=" + result.data.buy);
-      showSuccessToast("Added to cart");
-      fetchCartCount();
+      cartAdded(result.data, _id);
     } catch (err) {
       if (err.response?.data?.orderId) return navigate("/cart/review?order=" + err.response.data.orderId);
-      showErrorToast(err.response?.data?.message || "Couldn’t add this product");
+      notifyError(err.response?.data?.message || "Couldn’t add this product");
     } finally {
       setAdding(false);
     }
@@ -104,8 +103,8 @@ function HomeCard({ product, wishlist, compact }) {
         <strong className="text-base sm:text-lg text-indigo-700">₹{money.format(price)}</strong>
         <button onClick={purchase} disabled={adding || !stock}
           className="mt-3 border border-indigo-600 text-indigo-700 rounded-xl w-full flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm min-h-10 hover:bg-indigo-600 hover:text-white transition-colors">
-          {!compact && !options && <ShoppingCart size={16} />}
-          {!stock ? "Out of stock" : adding ? "Updating…" : options ? "Choose options" : compact ? "Buy now" : "Add to cart"}
+          {!stock ? "Out of stock" : options ? "Choose options" : compact ? (adding ? <Loader inline kind="api"/> : "Buy now") :
+            <CartLabel id={_id} pending={adding}><ShoppingCart size={16}/>Add to cart</CartLabel>}
         </button>
       </div>
     </article>
@@ -119,7 +118,7 @@ function Offer() {
       await navigator.clipboard.writeText("SHOPEASE250");
       setCopied(true);
     } catch {
-      showErrorToast("Copy the code SHOPEASE250 and apply it in your cart.");
+      notifyError("Copy the code SHOPEASE250 and apply it in your cart.");
     }
   }
   return (
