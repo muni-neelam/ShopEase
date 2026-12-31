@@ -141,7 +141,6 @@ function Chat({user}) {
               placeholder="Ask about products…" className="min-w-0 flex-1 border border-slate-300 rounded-xl px-3 focus:outline-indigo-600"/>
             <button aria-label="Send message" disabled={!products || !!pending || !input.trim()} className="bg-indigo-600 text-white rounded-xl p-3 disabled:opacity-40"><Send size={18}/></button>
           </form>
-          <p className="text-xs text-slate-500 mt-2">Chat is shared with Groq when enabled. Avoid personal details.</p>
         </div>
       </div>
     </dialog>
