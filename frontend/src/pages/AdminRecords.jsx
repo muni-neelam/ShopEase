@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/feedback";
 import Loader from "../components/Loader";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -95,7 +96,7 @@ export default function Records({tab,initial,threshold,changed}) {
 
   async function advance(order) {
     const status = nextStep[order.status];
-    if (!window.confirm("Change order " + order._id + " to " + status + "?")) return;
+    if (!await confirmAction({title:"Update order?", description:"Change order " + order._id + " to " + status + "?", action:"Update"})) return;
     setBusy(true);
     try {
       await api.patch("/admin/orders/"+order._id,{status});

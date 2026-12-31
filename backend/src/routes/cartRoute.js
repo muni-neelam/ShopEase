@@ -4,7 +4,8 @@ const Product = require('../models/productModel');
 const auth = require('../middleware/auth');
 const router = express.Router();
 
-const { getCart, buyNow, addToCart, removeFromCart } = require('../controllers/cartController');
+const { getCart, buyNow, addToCart, removeFromCart, removeCoupon } = require('../controllers/cartController');
+router.delete('/coupon', auth, removeCoupon);
 
 router.get('/', auth, getCart);
 router.post('/buy', auth, buyNow);

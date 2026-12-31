@@ -1,9 +1,9 @@
+import { cartAdded } from "./feedback";
 import Loader from "../components/Loader";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Sparkles, Send, X, RotateCcw, ShoppingCart } from "lucide-react";
 import { AuthContext } from "../context/AuthContext";
-import { CartContext } from "../context/CartContext";
 import api from "../services/api";
 import urls from "../../apiUrl.json";
 import { account, answer, money } from "../pages/Products/shopping";
@@ -18,7 +18,6 @@ function restore(key) {
 }
 
 function Suggestion({product,user,close}) {
-  const {fetchCartCount} = useContext(CartContext);
   const [feedback,setFeedback] = useState("");
   const [busy,setBusy] = useState(false);
   const path = "/product/" + product._id;
@@ -26,9 +25,9 @@ function Suggestion({product,user,close}) {
   async function add() {
     setBusy(true);
     try {
-      await api.post(urls.AddToCart,{productId:product._id,qty:1});
-      fetchCartCount();
-      setFeedback("Added to cart");
+      const {data} = await api.post(urls.AddToCart,{productId:product._id,qty:1});
+      close();
+      cartAdded(data, product._id);
     } catch (err) { setFeedback(err.response?.data?.message || "Could not add item."); }
     finally { setBusy(false); }
   }

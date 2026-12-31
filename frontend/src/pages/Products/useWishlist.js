@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { AuthContext } from "../../context/AuthContext";
-import { showErrorToast } from "../../components/Toaster";
+import { notifyError } from "../../components/feedback";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 
@@ -16,14 +16,14 @@ export default function useWishlist() {
       setBusy(true);
       api.get(apiUrl.GetProducts + "/wishlist", { signal: controller.signal })
         .then(({ data }) => setSaved(data))
-        .catch(() => { if (!controller.signal.aborted) showErrorToast("Wishlist unavailable"); })
+        .catch(() => { if (!controller.signal.aborted) notifyError("Wishlist unavailable"); })
         .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     } else setBusy(false);
     return () => controller.abort();
   }, [user]);
 
   async function toggle(id) {
-    if (!user) return showErrorToast("Sign in to save products");
+    if (!user) return notifyError("Sign in to save products");
     const url = apiUrl.GetProducts + "/" + id + "/wishlist";
     setBusy(true);
     try {
@@ -31,7 +31,7 @@ export default function useWishlist() {
       setSaved(previous => data.saved ? [...previous, id] : previous.filter(value => value !== id));
       return data;
     } catch {
-      showErrorToast("Unable to update wishlist");
+      notifyError("Unable to update wishlist");
     } finally {
       setBusy(false);
     }

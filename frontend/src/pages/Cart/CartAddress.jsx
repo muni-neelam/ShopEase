@@ -5,7 +5,7 @@ import CheckoutLayout, { CheckoutNotice } from "./CheckoutLayout";
 import useCheckout from "./useCheckout";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
-import { showErrorToast } from "../../components/Toaster";
+import { notifyError } from "../../components/feedback";
 import Loader from "../../components/Loader";
 
 const fields = [
@@ -32,7 +32,7 @@ export default function CartAddress() {
       await api.post(apiUrl.SaveUserAddress, address);
       navigate("/cart/payment" + search);
     } catch {
-      showErrorToast("Couldn’t save your address. Please try again.");
+      notifyError("Couldn’t save your address. Please try again.");
       setBusy(false);
     }
   }

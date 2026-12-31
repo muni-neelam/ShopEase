@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Banknote, CreditCard } from "lucide-react";
 import CheckoutLayout, { CheckoutNotice } from "./CheckoutLayout";
 import useCheckout from "./useCheckout";
-import { showErrorToast } from "../../components/Toaster";
+import { notifyError } from "../../components/feedback";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
 import Loader from "../../components/Loader";
@@ -23,7 +23,7 @@ export default function CartPayment() {
       await api.post(apiUrl.SavePaymentMethod, { method });
       navigate("/cart/review" + search);
     } catch {
-      showErrorToast("Couldn’t save your payment method. Please try again.");
+      notifyError("Couldn’t save your payment method. Please try again.");
       setBusy(false);
     }
   }

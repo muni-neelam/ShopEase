@@ -1,3 +1,4 @@
+import FeedbackHost from "./components/FeedbackHost";
 import "./index.css";
 import { AuthProvider } from "./context/AuthProvider";
 import { useLocation, BrowserRouter, Routes, Route } from "react-router-dom";
@@ -153,6 +154,7 @@ function App() {
             <PageRoutes />
             <StoreOnly><Footer /></StoreOnly>
             <ShoppingAssistant />
+            <FeedbackHost />
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>

@@ -1,11 +1,10 @@
 import Loader from "../../components/Loader";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Heart, LayoutGrid, List, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import api from "../../services/api";
 import apiUrl from "../../../apiUrl.json";
-import { CartContext } from "../../context/CartContext";
-import { showErrorToast, showSuccessToast } from "../../components/Toaster";
+import { notifyError, cartAdded } from "../../components/feedback";
 import ProductFilter from "./ProductFilter";
 import ProductCard from "./ProductCard";
 import useWishlist from "./useWishlist";
@@ -14,7 +13,6 @@ import "./catalog.css";
 
 export default function Products({ wishlist = false }) {
   const navigate = useNavigate();
-  const { fetchCartCount } = useContext(CartContext);
   const { saved, busy, toggle, user } = useWishlist();
   const [params, setParams] = useSearchParams();
   const drawer = useRef(null);
@@ -70,13 +68,12 @@ export default function Products({ wishlist = false }) {
 
   async function addToCart(product) {
     if (product.sizes.length || product.colors.length) return navigate("/product/" + product._id);
-    if (!user) return showErrorToast("Sign in to add items to your cart");
+    if (!user) return notifyError("Sign in to add items to your cart");
     try {
-      await api.post(apiUrl.AddToCart, { productId: product._id, qty: 1 });
-      showSuccessToast("Item added to cart");
-      fetchCartCount();
+      const { data } = await api.post(apiUrl.AddToCart, { productId: product._id, qty: 1 });
+      cartAdded(data, product._id);
     } catch (err) {
-      showErrorToast(err.response?.data?.message || "Failed to add to cart");
+      notifyError(err.response?.data?.message || "Failed to add to cart");
     }
   }
 

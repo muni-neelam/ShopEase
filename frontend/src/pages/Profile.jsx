@@ -5,7 +5,7 @@ import { Camera, ChevronDown, ChevronRight, Heart, LifeBuoy, Package, Search, Sh
 import api from "../services/api";
 import apiUrl from "../../apiUrl.json";
 import { AuthContext } from "../context/AuthContext";
-import { showErrorToast, showSuccessToast } from "../components/Toaster";
+import { notifyError, notifySuccess } from "../components/feedback";
 
 const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -26,7 +26,7 @@ function Account() {
     api.get(apiUrl.GetProfile, { signal: controller.signal })
       .then(({ data }) => setProfile(data))
       .catch(() => {
-        if (!controller.signal.aborted) showErrorToast("Couldn’t refresh your profile. Showing saved details.");
+        if (!controller.signal.aborted) notifyError("Couldn’t refresh your profile. Showing saved details.");
       });
     return () => controller.abort();
   }, [user]);
@@ -36,7 +36,7 @@ function Account() {
     event.target.value = "";
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024)
-      return showErrorToast("Choose a JPG, PNG or WebP image up to 2 MB.");
+      return notifyError("Choose a JPG, PNG or WebP image up to 2 MB.");
     const body = new FormData();
     body.append("uploadImage", file);
     setUploading(true);
@@ -44,9 +44,9 @@ function Account() {
       const { data } = await api.post(apiUrl.ChangePhoto, body);
       updateImage(data.updatedImage);
       setProfile(previous => ({ ...previous, image: data.updatedImage }));
-      showSuccessToast("Profile photo updated");
+      notifySuccess("Profile photo updated");
     } catch {
-      showErrorToast("Couldn’t update your photo. Please try again.");
+      notifyError("Couldn’t update your photo. Please try again.");
     } finally {
       setUploading(false);
     }

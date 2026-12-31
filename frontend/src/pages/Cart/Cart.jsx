@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import api from "../../services/api";
-import { showErrorToast, showSuccessToast } from "../../components/Toaster";
+import { notifyError, confirmAction } from "../../components/feedback";
+import { money } from "../Products/shopping";
 import { Link, useNavigate } from "react-router-dom";
 import apiUrl from "../../../apiUrl.json";
 import { CartContext } from "../../context/CartContext";
@@ -16,6 +17,7 @@ const Cart = () => {
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState(false);
   const [discount, setDiscount] = useState(0);
+  const [couponError, setCouponError] = useState("");
   const { fetchCartCount } = useContext(CartContext);
   const navigate = useNavigate();
 
@@ -37,14 +39,28 @@ const Cart = () => {
         setLoading(false);
       } catch (err) {
         if (!err.response || err.response.status !== 409) setError("Unable to load cart");
-        else showErrorToast(err.response.data.message);
+        else notifyError(err.response.data.message);
         setLoading(false);
       }
     }
+    function refresh({detail}) {
+      setItems(detail.items);
+      setDiscount(0);
+      setCouponCode("");
+      setCouponError("");
+      setAppliedCoupon(false);
+    }
+    window.addEventListener("shop:cart", refresh);
     fetchCart();
+    return () => window.removeEventListener("shop:cart", refresh);
   }, [navigate]);
 
   async function changeItem(item, qty) {
+    if (!qty && !await confirmAction({
+      title: "Remove item?", description: "Remove " + (item.product?.title || "this item") + " from your cart?",
+      action: "Remove", cancel: "Keep item", danger: true,
+    })) return;
+    setCouponError("");
     setBusy(true);
     const { _id: itemId, size, color } = item;
     try {
@@ -57,10 +73,23 @@ const Cart = () => {
       setAppliedCoupon(false);
       fetchCartCount();
     } catch (err) {
-      showErrorToast(err.response?.data?.message || "Unable to update cart");
+      notifyError(err.response?.data?.message || "Unable to update cart");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function removeCoupon() {
+    setBusy(true);
+    setCouponError("");
+    try {
+      await api.delete(apiUrl.RemoveCoupon);
+      setAppliedCoupon(false);
+      setCouponCode("");
+      setDiscount(0);
+    } catch (err) {
+      setCouponError(err.response?.data?.message || "Unable to remove coupon");
+    } finally { setBusy(false); }
   }
 
   const applyCoupon = async event => {
@@ -73,9 +102,9 @@ const Cart = () => {
       });
       setDiscount(res.data.discount);
       setAppliedCoupon(true);
-      showSuccessToast(res.data.message);
+      setCouponError("");
     } catch (err) {
-      showErrorToast(err.response?.data?.message || "Failed to apply coupon");
+      setCouponError(err.response?.data?.message || "Failed to apply coupon");
     } finally {
       setBusy(false);
     }
@@ -100,15 +129,20 @@ const Cart = () => {
   return (
     <CheckoutLayout title="Shopping cart" summary={{ items, subtotal, discount, total: subtotal - discount, coupon }}
       action="Continue to address" busy={busy} disabled={unavailable} onContinue={() => navigate("/cart/address")}
-      extra={appliedCoupon ? <p className="text-emerald-700 rounded-xl p-3 bg-emerald-50">Coupon applied. Changing items will clear it.</p> :
+      extra={<>{appliedCoupon ? <div className="text-emerald-800 rounded-xl p-3 bg-emerald-50">
+        <div className="flex gap-2 justify-between"><strong role="status">{coupon} applied · You saved {money(discount)}</strong>
+          <button disabled={busy} onClick={removeCoupon} className="underline">Remove</button></div>
+        Changing items clears this coupon.</div> :
         <form onSubmit={applyCoupon}>
           <label className="flex gap-2 items-center font-medium mb-2" htmlFor="coupon"><TicketPercent size={16} />Coupon code</label>
           <div className="flex gap-2">
-            <input id="coupon" value={couponCode} onChange={e => setCouponCode(e.target.value)} disabled={busy}
+            <input id="coupon" value={couponCode} onChange={e => { setCouponCode(e.target.value); setCouponError(""); }}
+              aria-invalid={!!couponError} aria-describedby="coupon-error" disabled={busy}
               className="min-w-0 flex-1 border border-slate-300 rounded-lg p-2.5 text-base sm:text-sm focus:outline-indigo-600" placeholder="Enter code" />
             <button disabled={busy || !couponCode.trim()} className="px-4 rounded-lg text-indigo-700 font-semibold bg-indigo-50 hover:bg-indigo-100">Apply</button>
           </div>
-        </form>}>
+        </form>}
+        <p id="coupon-error" role="alert" className="text-rose-700 mt-2">{couponError}</p></>}>
       <div className="rounded-2xl border border-slate-200 p-4 sm:p-6">
         <OrderItems items={items} changeItem={changeItem} busy={busy} />
       </div>
