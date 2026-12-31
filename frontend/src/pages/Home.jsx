@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -104,8 +105,8 @@ function HomeCard({ product, wishlist, compact }) {
         <strong className="text-base sm:text-lg text-indigo-700">₹{money.format(price)}</strong>
         <button onClick={purchase} disabled={adding || !stock}
           className="mt-3 border border-indigo-600 text-indigo-700 rounded-xl w-full flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm min-h-10 hover:bg-indigo-600 hover:text-white transition-colors">
-          {!compact && !options && <ShoppingCart size={16} />}
-          {!stock ? "Out of stock" : adding ? "Updating…" : options ? "Choose options" : compact ? "Buy now" : "Add to cart"}
+          {!adding && !compact && !options && <ShoppingCart size={16} />}
+          {!stock ? "Out of stock" : adding ? <Loader inline kind={compact ? "api" : "cart"}/> : options ? "Choose options" : compact ? "Buy now" : "Add to cart"}
         </button>
       </div>
     </article>

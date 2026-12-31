@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, ChevronDown, ChevronRight, Heart, LifeBuoy, Package, Search, ShoppingBag } from "lucide-react";
@@ -150,7 +151,7 @@ function OrderHistory() {
     <section aria-label="Order history" className="min-w-0">
       <h2 className="text-lg font-bold mb-4">Order history {orders && <span className="font-normal text-sm text-slate-500">({orders.length})</span>}</h2>
       {error ? <p role="alert">Couldn’t load orders. <button className="text-indigo-700 underline cursor-pointer" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Try again</button></p>
-        : !orders ? <p role="status">Loading orders…</p>
+        : !orders ? <Loader label="Loading orders..."/>
         : !orders.length ? (
           <div className="text-center border border-slate-200 rounded-2xl px-5 py-16">
             <ShoppingBag className="mx-auto text-indigo-600 mb-4" size={34} />

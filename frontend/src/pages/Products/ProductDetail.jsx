@@ -154,10 +154,10 @@ function Purchase({ product, user }) {
         <div className="grid grid-cols-2 gap-3 font-semibold">
           <button onClick={() => purchase(false)} disabled={!available}
             className="flex items-center justify-center gap-2 border border-indigo-600 text-indigo-700 rounded-xl h-12 hover:bg-indigo-50">
-            <ShoppingBag size={17} />{pending === "cart" ? "Adding…" : "Add to cart"}
+            {pending === "cart" ? <Loader inline kind="cart"/> : <><ShoppingBag size={17}/>Add to cart</>}
           </button>
           <button disabled={!available} onClick={() => purchase(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12">{pending === "buy" ? "Opening…" : "Buy now"}</button>
+            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl h-12">{pending === "buy" ? <Loader inline label="Opening checkout"/> : "Buy now"}</button>
         </div>
       </fieldset>
       <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-600">
@@ -194,7 +194,7 @@ function ProductPage({ id }) {
   }, [id]);
 
   if (error) return <main className="text-center py-24"><h1 className="mb-4 font-bold text-xl">{error}</h1><Link to="/products" className="text-indigo-700">Browse products</Link></main>;
-  if (!product) return <Loader />;
+  if (!product) return <Loader kind="products"/>;
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-7 xl:px-10 py-6 lg:py-10 text-sm text-slate-950 [&_button:enabled]:cursor-pointer [&_button:disabled]:opacity-40">

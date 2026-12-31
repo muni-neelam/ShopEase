@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Sparkles, Send, X, RotateCcw, ShoppingCart } from "lucide-react";
@@ -42,7 +43,7 @@ function Suggestion({product,user,close}) {
         options || !user ? <Link onClick={close} to={options ? path : "/signin"} state={options ? null : {from:{pathname:path}}}
           className="text-xs font-semibold text-indigo-700">{options ? "Options" : "Sign in"}</Link> :
         <button aria-label={"Add " + product.title + " to cart"} onClick={add} disabled={busy}
-          className="p-2 rounded-lg bg-indigo-50 text-indigo-700 disabled:opacity-50"><ShoppingCart size={17}/></button>}
+          className="p-2 rounded-lg bg-indigo-50 text-indigo-700 disabled:opacity-50">{busy ? <Loader inline kind="cart"/> : <ShoppingCart size={17}/>}</button>}
     </div>
     {feedback && <p role="status" className="mt-1 text-xs">{feedback}</p>}
   </div>;
@@ -129,9 +130,9 @@ function Chat({user}) {
               return item && <Suggestion key={id} product={item} user={user} close={close}/>;
             })}
           </div>)}
-          {pending && <p role="status">{pending}<br/>Checking the catalog…</p>}
+          {pending && <p role="status">{pending}<br/><Loader inline/> Checking the catalog...</p>}
           {error ? <button className="underline" onClick={reload}>Couldn’t load products. Retry</button> :
-            !products && <p>Loading catalog…</p>}
+            !products && <Loader kind="products"/>}
         </div>
         <div className="p-3 border-t border-slate-100">
           <div className="flex flex-wrap gap-1.5 mb-3">{prompts.map(q=><button key={q} disabled={!!pending || !products}

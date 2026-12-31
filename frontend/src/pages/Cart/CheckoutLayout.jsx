@@ -1,3 +1,4 @@
+import Loader from "../../components/Loader";
 import { Link } from "react-router-dom";
 import { ArrowRight, Minus, Package, Plus, Trash2, Truck } from "lucide-react";
 import CartStepper from "../../components/CartStepper";
@@ -93,7 +94,7 @@ export default function CheckoutLayout({ title, children, summary, action, extra
           </dl>
           <button type={form ? "submit" : "button"} form={form} onClick={onContinue} disabled={busy || disabled}
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl flex justify-center items-center gap-2 py-3">
-            {busy ? "Updating…" : action} <ArrowRight size={17} />
+            {busy ? <Loader inline label="Updating"/> : <>{action} <ArrowRight size={17}/></>}
           </button>
         </aside>
       </div>

@@ -1,3 +1,4 @@
+import Loader from "../../components/Loader";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Heart, LayoutGrid, List, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
@@ -186,6 +187,7 @@ export default function Products({ wishlist = false }) {
             </dialog>
             <section aria-label="Products" aria-busy={loading} className="flex-1 min-w-0">
               {error ? <p role="alert">{error} <button className="underline" onClick={reset}>Reset filters</button></p> :
+                loading && !result.items.length ? <Loader kind="products"/> :
                 !loading && !result.items.length ? (
                   <div className="text-center py-16">
                     <h2 className="font-semibold mb-3">No matching products</h2>
@@ -193,8 +195,6 @@ export default function Products({ wishlist = false }) {
                   </div>
                 ) : (
                   <div className={list ? "grid gap-5" : "grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-3 sm:gap-x-5 gap-y-7 sm:gap-y-9"}>
-                    {loading && !result.items.length && Array.from({ length: 8 }, (_, i) =>
-                      <div key={i} className="rounded-2xl bg-gray-100 animate-pulse aspect-square" />)}
                     {result.items.map((product, index) => (
                       <ProductCard key={product._id} product={product} index={index} list={list}
                         liked={saved.includes(product._id)} busy={busy || (wishlist && loading)} toggle={() => toggleSaved(product)} addToCart={addToCart} />

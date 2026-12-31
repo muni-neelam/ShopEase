@@ -1,6 +1,7 @@
+import Loader from "../../components/Loader";
 import { useContext, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Circle, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { ArrowRight, Check, Circle, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { AuthContext } from "../../context/AuthContext";
 import { emailRegex } from "../../utils/emailRegex";
 import usePasswordStrength from "../../utils/usePasswordStrength";
@@ -150,7 +151,7 @@ export default function AuthScreen({ signup = false }) {
                 <Link to="/forgot-password" state={{email:form.email}}>Forgot password?</Link>
               </div>}
               <button type="submit" className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60">
-                {busy ? <><LoaderCircle className="animate-spin" size={18} />{signup ? "Creating account…" : "Signing in…"}</> :
+                {busy ? <><Loader inline/>{signup ? "Creating account…" : "Signing in…"}</> :
                   <>{signup ? "Create account" : "Sign in"}<ArrowRight size={18} /></>}
               </button>
             </fieldset>

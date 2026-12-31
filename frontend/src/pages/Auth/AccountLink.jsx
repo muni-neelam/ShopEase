@@ -1,3 +1,4 @@
+import Loader from "../../components/Loader";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { MailCheck, KeyRound } from "lucide-react";
@@ -57,7 +58,7 @@ export default function AccountLink() {
             <label className="block">Confirm password<input required name="confirm" type="password" autoComplete="new-password"/></label>
           </> : !verification && <label className="block">Email address<input required type="email" name="email" autoComplete="email" defaultValue={state?.email}/></label>}
           {error && <p role="alert" className="text-red-700">{error}</p>}
-          <button disabled={busy} className="bg-indigo-600 text-white font-semibold w-full rounded-xl py-3 disabled:opacity-50">{busy ? "Please wait…" : action}</button>
+          <button disabled={busy} className="bg-indigo-600 text-white font-semibold w-full rounded-xl py-3 disabled:opacity-50">{busy ? <Loader inline/> : action}</button>
         </form>}
       <div className="flex justify-between text-indigo-700 font-medium">
         <Link to="/signin">Back to sign in</Link>

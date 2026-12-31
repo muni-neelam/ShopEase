@@ -1,3 +1,4 @@
+import Loader from "../../components/Loader";
 import { useState,useEffect } from "react";
 import { Sparkles } from "lucide-react";
 import api from "../../services/api";
@@ -71,7 +72,7 @@ export default function Tools({tab,go,days,threshold,save}) {
     </>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {message && <p role="status" className="whitespace-pre-line bg-indigo-50 p-4 rounded-xl leading-7">{message}</p>}
-    {busy && tab!=="insights" && <p>Loading…</p>}
+    {busy && tab!=="insights" && <Loader/>}
     {rows.map(row=>tab==="categories" ?
       <form key={row._id} className="flex gap-3 items-center flex-wrap border-t border-slate-200 pt-4" onSubmit={e=>{
         e.preventDefault();

@@ -1,3 +1,4 @@
+import Loader from "../../components/Loader";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageSquare, Star } from "lucide-react";
@@ -49,7 +50,7 @@ export default function Reviews({ product, setProduct, user }) {
     <section id="reviews" className="mt-10 border-y border-slate-200 py-8 grid md:grid-cols-[1.2fr_1fr] gap-7 lg:gap-16 scroll-mt-20">
       <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight mb-4">Customer reviews <span className="text-slate-500 font-normal text-sm">({product.reviewCount})</span></h2>
-        {loading ? <p role="status">Loading reviews…</p> : failed ?
+        {loading ? <Loader label="Loading reviews..."/> : failed ?
           <button onClick={() => setRefresh(value => value + 1)} className="text-indigo-700 underline">Reviews unavailable. Try again</button> :
           !reviews.length ? (
             <div className="flex gap-4 items-center py-4">

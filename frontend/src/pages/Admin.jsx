@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { createElement, useContext, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LayoutDashboard, Box, ShoppingCart, Users, Tags, Ticket, Sparkles, Settings, Store, Bell, Search, Download, Menu, X, CalendarDays, RefreshCw, PanelLeft, LogOut } from "lucide-react";
@@ -119,7 +120,7 @@ export default function Admin() {
           {tab==="dashboard" && <button className="ad-btn primary" disabled={!data} onClick={()=>download(data)}><Download size={17}/>Download report</button>}
         </div>
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        {tab==="dashboard" ? data ? <Overview data={data} go={go}/> : !error && <p role="status">Loading dashboard…</p> :
+        {tab==="dashboard" ? data ? <Overview data={data} go={go}/> : !error && <Loader label="Loading dashboard..."/> :
           ["products","orders","customers"].includes(tab) ?
             <Records key={params.toString()+reload} tab={tab} initial={Object.fromEntries(params)} threshold={threshold} changed={refresh}/> :
             <Tools key={tab+days+"-"+reload} tab={tab} go={go} days={days} threshold={threshold}

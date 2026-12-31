@@ -80,6 +80,7 @@ const CartReview = () => {
       </CheckoutNotice>
     );
   }
+  if (busy) return <Loader kind="order"/>;
   if (!review) return <Loader />;
   const { payment, address, total, revision } = review;
 

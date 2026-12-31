@@ -1,3 +1,4 @@
+import Loader from "../components/Loader";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Status } from "./admin/Overview";
@@ -48,7 +49,7 @@ function Editor({product,close,saved}) {
         <label className="sm:col-span-2">Description<textarea name="description" defaultValue={product.description}
           className="mt-1 w-full rounded-lg border border-slate-300 p-2" rows={3}/></label>
         {error && <p role="alert" className="sm:col-span-2 text-red-700">{error}</p>}
-        <button className={primary+" sm:col-span-2"}>{busy?"Saving…":"Save product"}</button>
+        <button className={primary+" sm:col-span-2"}>{busy?<Loader inline label="Saving"/>:"Save product"}</button>
       </fieldset>
     </form>
   </dialog>;
@@ -118,7 +119,7 @@ export default function Records({tab,initial,threshold,changed}) {
       </div>
       {error ? <p role="alert" className="px-4 pb-4 text-red-700">{error}</p> :
         notice && <p role="status" className="px-4 pb-4 text-emerald-700">{notice}</p>}
-      {!data && !error && <p className="p-5">Loading…</p>}
+      {!data && !error && <Loader/>}
       {data && !data.items.length && <p className="p-5">No matching records.</p>}
       {data?.items.map(item=><article key={item._id} className="border-t border-slate-100 flex flex-wrap items-center gap-3 p-4">
         {tab==="products" ? <>
